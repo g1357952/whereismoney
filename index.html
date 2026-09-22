@@ -536,15 +536,16 @@
                   <div class="flex items-start gap-3">
                     <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-amber-100 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400"><i class="fa-solid fa-arrows-rotate"></i></span>
                     <div class="min-w-0 flex-1">
-                      <p class="text-sm font-black">結清狀態同步修復</p>
+<p class="text-sm font-black">同步檢查與待上傳內容</p>
                       <p id="sync-repair-summary" class="mt-1 text-[11px] leading-5 text-zinc-500 dark:text-zinc-400">正在整理這台裝置的待結清資料</p>
                     </div>
                   </div>
                   <div class="mt-4 grid gap-2 sm:grid-cols-2">
-                    <button id="repair-use-device" class="rounded-xl bg-amber-500 px-4 py-3 text-xs font-black text-white shadow-sm"><i class="fa-solid fa-mobile-screen-button mr-2"></i>以這台裝置為準</button>
-                    <button id="repair-use-cloud" class="rounded-xl border border-amber-200 bg-white px-4 py-3 text-xs font-black text-amber-700 dark:border-amber-900/60 dark:bg-zinc-900 dark:text-amber-300"><i class="fa-solid fa-cloud-arrow-down mr-2"></i>以雲端資料為準</button>
+<button id="sync-check" class="rounded-xl bg-amber-500 px-4 py-3 text-sm font-black text-white shadow-sm">檢查資料差異</button>
+<button id="sync-retry" class="rounded-xl border border-amber-200 bg-white px-4 py-3 text-sm font-black text-amber-700 dark:border-amber-900/60 dark:bg-zinc-900 dark:text-amber-300">重新同步並核對</button>
                   </div>
-                  <p class="mt-3 text-[10px] leading-5 text-zinc-500 dark:text-zinc-400">只在兩台裝置的結清狀態不一致時使用；不會修改金額、品項、日期或收據。</p>
+<p class="mt-3 text-xs leading-5 text-zinc-500 dark:text-zinc-400">資料有差異時逐筆確認，不會整台覆蓋。未上傳內容保留在此裝置，請勿清除瀏覽器資料。</p>
+                  <p id="last-sync-time" class="mt-2 break-words text-xs text-zinc-500"></p>
                 </div>
               </div>
             </details>
@@ -561,10 +562,11 @@
             <div class="grid gap-3 sm:grid-cols-2">
               <button id="export-backup" class="rounded-xl border border-zinc-200 px-4 py-3 text-sm font-black dark:border-zinc-700"><i class="fa-solid fa-download mr-2"></i>下載 JSON 備份</button>
               <label class="cursor-pointer rounded-xl border border-zinc-200 px-4 py-3 text-center text-sm font-black dark:border-zinc-700">
-                <i class="fa-solid fa-upload mr-2"></i>匯入舊 Firebase JSON
+                <i class="fa-solid fa-upload mr-2"></i>預覽並匯入 JSON 備份
                 <input id="import-backup" type="file" accept=".json,application/json" class="hidden">
               </label>
             </div>
+            <p id="backup-status" class="mt-4 text-sm leading-6 text-zinc-500" aria-live="polite">備份會核對帳目與照片，失敗時提供缺漏數量。</p>
           </section>
         </div>
       </section>
@@ -817,7 +819,7 @@
     </div>
   </div>
 
-  <div id="confirm-modal" class="modal-backdrop fixed inset-0 z-[60] hidden items-center justify-center p-4" role="dialog" aria-modal="true">
+  <div id="confirm-modal" class="modal-backdrop fixed inset-0 z-[80] hidden items-center justify-center p-4" role="dialog" aria-modal="true">
     <div class="w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl dark:bg-zinc-900">
       <h2 id="confirm-title" class="text-lg font-black">確認操作</h2>
       <p id="confirm-message" class="mt-2 text-sm leading-6 text-zinc-500 dark:text-zinc-400"></p>
@@ -830,13 +832,36 @@
 
   <div id="toast" class="pointer-events-none fixed left-1/2 top-20 z-[70] -translate-x-1/2 translate-y-[-12px] rounded-full bg-zinc-900 px-4 py-2.5 text-xs font-bold text-white opacity-0 shadow-xl transition-all duration-200 dark:bg-white dark:text-zinc-900"></div>
 
+  <div id="sync-check-modal" class="modal-backdrop fixed inset-0 z-[60] hidden items-center justify-center p-3" role="dialog" aria-modal="true" aria-labelledby="sync-check-title">
+    <section class="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white p-5 dark:bg-zinc-900">
+      <div class="flex items-center justify-between gap-3"><h2 id="sync-check-title" class="text-lg font-black">同步檢查</h2><button id="close-sync-check" class="rounded-xl border px-4 py-3">關閉</button></div>
+      <p class="my-4 text-sm text-zinc-500">每次只確認一筆；同一筆的後續變更會依序處理。未勾選的欄位不會被覆蓋。</p>
+      <div id="sync-check-content" class="space-y-3"></div>
+    </section>
+  </div>
+  <div id="import-preview" class="modal-backdrop fixed inset-0 z-[60] hidden items-center justify-center p-3" role="dialog" aria-modal="true" aria-labelledby="import-title">
+    <section class="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white p-5 dark:bg-zinc-900">
+      <h2 id="import-title" class="text-lg font-black">匯入前確認</h2>
+      <p id="import-summary" class="my-3 text-sm"></p><p id="import-warning" class="my-3 text-sm text-amber-600"></p>
+      <div id="import-entries" class="space-y-3"></div>
+      <label class="my-4 block text-sm"><input id="import-photos" type="checkbox"> 同時補入選取紀錄缺少的收據照片</label>
+      <label class="my-4 block text-sm"><input id="import-extras" type="checkbox"> <span id="import-extras-label">同時匯入分類與範本</span></label>
+      <pre id="import-extra-diff" class="max-h-40 overflow-auto whitespace-pre-wrap break-words text-xs"></pre>
+      <p class="my-3 text-xs text-zinc-500">未選取的差異不覆蓋；不會自動執行備份內的刪除要求。匯入前保留本機快照。</p>
+      <div class="sticky bottom-0 grid grid-cols-2 gap-3 bg-white py-3 dark:bg-zinc-900">
+        <button id="import-cancel" class="rounded-xl border px-3 py-3">取消</button>
+        <button id="import-confirm" class="rounded-xl bg-sky-500 px-3 py-3 font-bold text-white">確認選取項目</button>
+      </div>
+    </section>
+  </div>
   <script type="module">
-    import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+    let createClient; // Load local cache even if the external SDK is temporarily unavailable.
 
     const DEFAULT_SUPABASE_URL = "https://vtssfibzytimziimvqjk.supabase.co";
     const DEFAULT_SUPABASE_KEY = "sb_publishable_7tQeQ9zXiTUq5wwvddSSkA_v9ZGuol1";
     const PRODUCTION_URL = "https://g1357952.github.io/whereismoney/";
-    const SYNC_REPAIR_VERSION = "settlement-20260817-v1";
+    const APP_VERSION = "2026.09.22-phase1";
+    const SYNC_PROTOCOL = 2;
     const APP_ICON_DATA_URL = "data:image/png;base64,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";
     const CURRENCY = new Intl.NumberFormat("zh-TW", {
       style: "currency",
@@ -885,7 +910,13 @@
       user: localStorage.getItem("ledger_user_name") || "Momo",
       partner: localStorage.getItem("ledger_partner_name") || "Way",
       records: [],
-      repairSnapshot: [],
+      local: null,
+      localDB: null,
+      localScope: "",
+      authEpoch: 0,
+      formBase: null,
+      syncAgain: false,
+      syncIssues: [],
       filter: { month: today().slice(0, 7), search: "", category: "all", payer: "all", type: "all", settled: "all" },
       formAccount: "living",
       formType: "expense",
@@ -975,24 +1006,103 @@
       return `double_rabbit_image_outbox_v3_${encodeURIComponent(scope)}`;
     }
 
-    function loadCachedRecords() {
-      let cached = [];
-      try {
-        cached = JSON.parse(localStorage.getItem(cacheKey()) || "[]");
-        if (!cached.length) {
-          const legacy = JSON.parse(localStorage.getItem("ledger_records") || "[]");
-          cached = legacy.filter(item => !item.bookId || item.bookId === state.syncCode);
-        }
-      } catch {
-        cached = [];
-      }
-      state.records = cached.map(normalizeRecord);
+    function localScope() {
+      return (supabaseConfigFromStorage().url || "local") + "/" + (state.supabase.householdId || "unjoined-" + state.syncCode);
     }
 
-    function saveCachedRecords() {
-      localStorage.setItem(cacheKey(), JSON.stringify(state.records));
-      localStorage.setItem("ledger_records", JSON.stringify(state.records));
+    function blankLocal() {
+      return { initialized: false, records: [], operations: [], images: [], recovery: [], extras: { categories: [], templates: [] }, head: null, verifiedAt: null };
     }
+
+    function openLocalStore() {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open("double-rabbit-safe-sync", 1);
+        request.onupgradeneeded = () => request.result.createObjectStore("ledgers");
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+        request.onblocked = () => reject(new Error("請關閉其他舊版記帳分頁後重試"));
+      });
+    }
+
+    function storageError(error) {
+      return error?.name === "QuotaExceededError"
+        ? "這台裝置的儲存空間不足，尚未儲存；請保留表單並先備份"
+        : "本機儲存失敗，尚未儲存；請保留表單並重試";
+    }
+
+    async function mutateLocal(change, scope = state.localScope, { broadcast = true } = {}) {
+      if (!state.localDB || !scope) throw new Error("本機儲存尚未就緒");
+      let updated;
+      await new Promise((resolve, reject) => {
+        const tx = state.localDB.transaction("ledgers", "readwrite");
+        const store = tx.objectStore("ledgers");
+        const request = store.get(scope);
+        let failure;
+        request.onsuccess = () => {
+          try { updated = request.result || blankLocal(); change(updated); store.put(updated, scope); }
+          catch (error) { failure = error; tx.abort(); }
+        };
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(failure || tx.error);
+        tx.onabort = () => reject(failure || tx.error || new Error("本機儲存中止"));
+      });
+      if (scope === state.localScope) {
+        state.local = updated;
+        state.records = pendingMerged(updated.records).sort(sortRecords);
+      }
+      if (broadcast) state.localBroadcast?.postMessage({ scope });
+      return updated;
+    }
+
+    async function readLocal(scope = state.localScope) {
+      return new Promise((resolve, reject) => {
+        const request = state.localDB.transaction("ledgers", "readonly").objectStore("ledgers").get(scope);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    }
+
+    function keepRecovery(doc, reason) {
+      doc.recovery.push({ at: new Date().toISOString(), reason, records: structuredClone(doc.records),
+        operations: structuredClone(doc.operations), images: structuredClone(doc.images), extras: structuredClone(doc.extras) });
+      doc.recovery = doc.recovery.slice(-3);
+    }
+
+    async function loadCachedRecords() {
+      const scope = localScope();
+      state.localScope = scope;
+      if (!state.localDB) state.localDB = await openLocalStore();
+      let doc = await readLocal(scope);
+      if (scope !== state.localScope) return;
+      if (!doc) {
+        const parseLegacy = key => {
+          const raw = localStorage.getItem(key);
+          if (!raw) return [];
+          const value = JSON.parse(raw);
+          if (!Array.isArray(value)) throw new Error("舊版暫存格式異常，已停止轉換並保留原資料");
+          return value;
+        };
+        const cached = parseLegacy(cacheKey());
+        const fallback = cached.length ? cached : parseLegacy("ledger_records").filter(r => !r.bookId || r.bookId === state.syncCode);
+        const legacyOps = parseLegacy(outboxKey()), legacyImages = parseLegacy(imageOutboxKey());
+        doc = await mutateLocal(next => {
+          if (next.initialized) return;
+          next.initialized = true;
+          next.records = fallback.map(normalizeRecord);
+          next.operations = legacyOps.map(op => ({
+            opId: makeId(), id: String(op.id), kind: op.type === "delete" ? "delete" : "update",
+            record: op.record ? normalizeRecord(op.record) : null, base: {}, patch: {},
+            status: "review", reason: "舊版未上傳變更：請逐筆確認", legacy: true, createdAt: Date.now()
+          }));
+          next.images = legacyImages.map(job => ({ ...job, status: "review", reason: "舊版待上傳照片：請先確認所屬紀錄" }));
+          if (legacyOps.length || legacyImages.length) keepRecovery(next, "升級前的本機待上傳資料");
+        }, scope);
+      }
+      if (scope !== state.localScope) return;
+      state.local = doc;
+      state.records = pendingMerged(doc.records).sort(sortRecords);
+    }
+
 
     function normalizeRecord(raw) {
       const account = raw.account === "rabbit" ? "rabbit" : "living";
@@ -1019,39 +1129,52 @@
         updatedBy: raw.updatedBy || raw.updated_by || null,
         updatedByLabel: String(raw.updatedByLabel || raw.updatedBy || raw.updated_by_label || ""),
         createdAt: Number(raw.createdAt) || Date.now(),
+        revision: String(raw.revision || "0"),
         updatedAt: Number(raw.updatedAt) || Date.now()
       };
     }
 
-    function getOutbox() {
-      try {
-        return JSON.parse(localStorage.getItem(outboxKey()) || "[]");
-      } catch {
-        return [];
-      }
+    function getOutbox() { return state.local?.operations || []; }
+
+
+    const RECORD_FIELDS = ["account", "type", "title", "amount", "record_date", "category", "payer", "pay_method", "channel", "note", "is_settled"];
+    const FIELD_LABELS = { account: "帳本", type: "收支", title: "品項", amount: "金額", record_date: "日期", category: "分類", payer: "付款人", pay_method: "付款方式", channel: "通路", note: "備註", is_settled: "結清狀態", revision: "紀錄版本" };
+
+    function recordValues(record) {
+      return { account: record.account, type: record.type, title: record.title, amount: record.amount,
+        record_date: record.date, category: record.category, payer: record.payer, pay_method: record.payMethod,
+        channel: record.channel || "", note: record.note || "", is_settled: record.isSettled };
     }
 
-    function setOutbox(items) {
-      localStorage.setItem(outboxKey(), JSON.stringify(items));
+    function applyValues(record, values) {
+      const row = { ...recordValues(record), ...values };
+      return normalizeRecord({ ...record, ...row, date: row.record_date, payMethod: row.pay_method, isSettled: row.is_settled });
     }
 
-    function queueOperation(operation) {
-      const items = getOutbox().filter(item => item.id !== operation.id);
-      items.push(operation);
-      setOutbox(items);
+    function changedValues(base, desired) {
+      return Object.fromEntries(RECORD_FIELDS.filter(key => JSON.stringify(base[key]) !== JSON.stringify(desired[key])).map(key => [key, desired[key]]));
     }
 
-    function getImageOutbox() {
-      try {
-        return JSON.parse(localStorage.getItem(imageOutboxKey()) || "[]");
-      } catch {
-        return [];
-      }
+    function makeOperation(kind, record, base = null, fields = null) {
+      const desired = recordValues(record);
+      const before = base ? { ...recordValues(base), revision: String(base.revision || "0") } : {};
+      const patch = kind === "delete" ? {} : kind === "create" ? desired : changedValues(before, desired);
+      if (fields) for (const key of Object.keys(patch)) if (!fields.includes(key)) delete patch[key];
+      return { opId: makeId(), id: record.id, kind, record: structuredClone(record), base: before, patch,
+status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId, createdAt: Date.now() };
     }
 
-    function setImageOutbox(items) {
-      localStorage.setItem(imageOutboxKey(), JSON.stringify(items));
+    async function queueOperation(operation, images = []) {
+      if (!state.supabase.householdId) throw new Error("請先登入並加入共同帳本；完成後即可離線記帳");
+      await mutateLocal(doc => {
+        if (operation.kind === "create" || operation.kind === "delete" || Object.keys(operation.patch).length) doc.operations.push(operation);
+        doc.images.push(...images); doc.verifiedAt = null;
+      });
+      renderAll(); refreshSyncStatus();
     }
+
+    function getImageOutbox() { return state.local?.images || []; }
+
 
     async function compressReceipt(file) {
       if (!file?.type?.startsWith("image/")) throw new Error("只支援圖片檔案");
@@ -1077,64 +1200,99 @@
       });
     }
 
-    async function queueReceiptFiles(recordId, files) {
-      if (!files.length) return;
-      const jobs = getImageOutbox();
-      for (let index = 0; index < files.length; index++) {
-        const blob = await compressReceipt(files[index]);
-        jobs.push({
-          id: makeId(),
-          recordId,
-          dataUrl: await blobToDataUrl(blob),
-          mimeType: "image/jpeg",
-          fileName: `receipt-${Date.now()}-${index}.jpg`
-        });
+    async function prepareReceiptFiles(recordId, files) {
+      const jobs = [];
+      for (const file of files) {
+        const blob = await compressReceipt(file);
+        jobs.push({ id: makeId(), recordId, blob, mimeType: blob.type, status: "pending" });
       }
-      setImageOutbox(jobs);
-      await uploadReceiptOutbox();
+      return jobs;
     }
 
-    async function uploadReceiptOutbox() {
-      if (!state.supabase.client || !state.supabase.session || !state.supabase.householdId || !navigator.onLine) return;
-      const jobs = getImageOutbox();
-      if (!jobs.length) return;
-      const remaining = [];
-      for (const job of jobs) {
+    async function uploadReceiptOutbox(context = syncContext()) {
+      const attempted = new Set();
+      while (contextCurrent(context) && navigator.onLine) {
+        const doc = await readLocal(context.scope);
+        const job = doc.images.find(item => !attempted.has(item.id));
+        if (!job) break;
+        attempted.add(job.id);
+        if (["review", "conflict"].includes(job.status) || doc.operations.some(op => op.id === job.recordId)) continue;
         try {
-          const blob = await fetch(job.dataUrl).then(response => response.blob());
-          const storagePath = `${state.supabase.householdId}/${safeFilePart(job.recordId)}/${safeFilePart(job.fileName)}`;
-          const upload = await state.supabase.client.storage.from("receipts").upload(storagePath, blob, {
-            contentType: job.mimeType || "image/jpeg",
-            upsert: true,
-            cacheControl: "3600"
-          });
-          if (upload.error) throw upload.error;
-          const metadata = await state.supabase.client.from("record_images").upsert({
-            household_id: state.supabase.householdId,
-            record_id: job.recordId,
-            storage_path: storagePath,
-            mime_type: job.mimeType || "image/jpeg"
-          }, { onConflict: "storage_path" });
-          if (metadata.error) throw metadata.error;
+          if (job.kind === "cleanup") {
+            const { error } = await context.client.storage.from("receipts").remove(job.paths);
+            if (error) throw error;
+          } else {
+            const blob = job.blob || await fetch(job.dataUrl).then(response => response.blob());
+            const path = job.storagePath || context.householdId + "/" + safeFilePart(job.recordId) + "/" + job.id + (job.mimeType === "image/png" ? ".png" : job.mimeType === "image/webp" ? ".webp" : ".jpg");
+            const upload = await context.client.storage.from("receipts").upload(path, blob, { contentType: job.mimeType, upsert: true, cacheControl: "3600" });
+            if (upload.error) throw upload.error;
+            const attached = await context.client.rpc("ledger_attach_receipt", { p_household_id: context.householdId, p_record_id: job.recordId, p_path: path, p_mime: job.mimeType });
+            if (attached.error) throw attached.error;
+            if (!attached.data) {
+              await mutateLocal(next => {
+                const saved = next.images.find(item => item.id === job.id);
+                if (saved) { saved.status = "conflict"; saved.reason = "所屬帳目已刪除，照片仍保留於本機備份"; }
+                next.images.push({ id: makeId(), kind: "cleanup", paths: [path], status: "pending" });
+              }, context.scope);
+              continue;
+            }
+          }
+          await mutateLocal(next => { next.images = next.images.filter(item => item.id !== job.id); next.verifiedAt = null; }, context.scope);
         } catch (error) {
-          remaining.push(job);
-          console.error("Receipt upload failed:", error);
+          await mutateLocal(next => {
+            const saved = next.images.find(item => item.id === job.id);
+            if (saved) { saved.status = "error"; saved.reason = supabaseErrorText(error); }
+          }, context.scope);
         }
       }
-      setImageOutbox(remaining);
-      if (!remaining.length) {
-        await reloadSupabaseRecords();
-        showToast("收據圖片已安全上傳");
-      }
     }
 
-    function pendingMerged(serverRecords) {
-      const map = new Map(serverRecords.map(record => [record.id, record]));
-      for (const operation of getOutbox()) {
-        if (operation.type === "delete") map.delete(operation.id);
-        if (operation.type === "set") map.set(operation.id, normalizeRecord(operation.record));
+    function pendingMerged(serverRecords, operations = getOutbox()) {
+      const map = new Map(serverRecords.map(record => [record.id, structuredClone(record)]));
+      for (const operation of operations) {
+        if (operation.kind === "extra") continue;
+        if (operation.kind === "delete") { if (!["review", "conflict"].includes(operation.status)) map.delete(operation.id); continue; }
+        if (operation.legacy) { if (!map.has(operation.id) && operation.record) map.set(operation.id, operation.record); continue; }
+        const previous = map.get(operation.id) || operation.record;
+        if (previous) map.set(operation.id, applyValues(previous, operation.patch));
       }
       return [...map.values()];
+    }
+
+    function extraValues(entity, row) {
+      if (entity === "categories") return { account: row.account || "living", type: row.type || "expense",
+        name: String(row.name || "其他"), icon: String(row.icon || "fa-receipt"), color: String(row.color || "#71717a") };
+      return { account: row.account || "living", type: row.type || "expense", title: String(row.title || "常用紀錄"),
+        amount: Number(row.amount) || 0, category: String(row.category || "其他"), payer: String(row.payer || "共同分攤"),
+        pay_method: String(row.pay_method || row.payMethod || "其他"), channel: String(row.channel || "") };
+    }
+
+    function buildExtraImport(payload) {
+      const jobs = [];
+      for (const entity of ["categories", "templates"]) {
+        const source = payload[entity];
+        if (source != null && !Array.isArray(source)) throw new Error("分類或範本備份格式不正確");
+        for (const [index, row] of (source || []).entries()) {
+          const id = String(row.id || "legacy-" + entity + "-" + index);
+          const patch = extraValues(entity, row);
+          if (!["living", "rabbit"].includes(patch.account) || !["expense", "income"].includes(patch.type) || id.length > 128) throw new Error("分類或範本欄位不正確");
+          const existing = state.local.extras[entity].find(item => item.id === id);
+          const base = existing ? extraValues(entity, existing) : {};
+          if (JSON.stringify(base) !== JSON.stringify(patch)) jobs.push({ opId: makeId(), id: entity + ":" + id, extraId: id, entity,
+            kind: "extra", base, patch, status: "pending", createdAt: Date.now(), actorId: state.supabase.session?.user?.id });
+        }
+      }
+      return jobs;
+    }
+
+    async function timedFetch(input, options = {}) {
+      const controller = new AbortController();
+      const cancel = () => controller.abort();
+      if (options.signal?.aborted) controller.abort();
+      options.signal?.addEventListener("abort", cancel, { once: true });
+      const timer = setTimeout(cancel, 25000);
+      try { return await fetch(input, { ...options, signal: controller.signal }); }
+      finally { clearTimeout(timer); options.signal?.removeEventListener("abort", cancel); }
     }
 
     function supabaseConfigFromStorage() {
@@ -1186,20 +1344,84 @@
       return row;
     }
 
-    async function syncSetOperation(operation) {
-      const client = state.supabase.client;
-      const updateResult = await client
-        .from("records")
-        .update(recordToUpdateRow(operation.record))
-        .eq("household_id", state.supabase.householdId)
-        .eq("id", operation.id)
-        .select("id")
-        .maybeSingle();
-      if (updateResult.error) throw updateResult.error;
-      if (updateResult.data) return updateResult;
-      const insertResult = await client.from("records").insert(recordToRow(operation.record));
-      if (insertResult.error) throw insertResult.error;
-      return insertResult;
+    function syncContext() {
+      return { client: state.supabase.client, householdId: state.supabase.householdId,
+        userId: state.supabase.session?.user?.id, scope: state.localScope, epoch: state.authEpoch };
+    }
+
+    function contextCurrent(context) {
+      return context.epoch === state.authEpoch && context.scope === state.localScope
+        && context.userId === state.supabase.session?.user?.id && context.householdId === state.supabase.householdId;
+    }
+
+    async function syncHead(context) {
+      const { data, error } = await context.client.rpc("ledger_sync_head", { p_household_id: context.householdId });
+      if (error || data?.protocol !== SYNC_PROTOCOL) {
+        state.supabase.protocolReady = false;
+        if (error?.code === "PGRST202" || !error) throw new Error("新版資料庫更新尚未完成；變更只保存在此裝置，不會使用舊版方式上傳");
+        throw error;
+      }
+      if (contextCurrent(context)) state.supabase.protocolReady = true;
+      return data;
+    }
+
+    async function readAllRows(context, table, expected, columns = "*", order = "id") {
+      const rows = [];
+      for (let start = 0; start < expected;) {
+        const { data, error, count } = await context.client.from(table)
+          .select(columns, { count: "exact" }).eq("household_id", context.householdId)
+          .order(order, { ascending: true }).range(start, Math.min(start + 99, expected - 1));
+        if (error) throw error;
+        if (count !== expected || !data?.length) throw new Error("讀取期間資料有更新，尚未取得完整帳本，請重試");
+        rows.push(...data); start += data.length;
+      }
+      if (rows.length !== expected || new Set(rows.map(r => r[order])).size !== expected) throw new Error("帳本筆數核對失敗，保留原有資料");
+      return rows;
+    }
+
+    async function readCloudSnapshot(context) {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          const before = await syncHead(context);
+          const cached = contextCurrent(context) ? state.local : null;
+          if (cached?.verifiedAt && JSON.stringify(cached.head) === JSON.stringify(before)
+              && cached.records.length === before.records
+              && cached.records.reduce((n, r) => n + (r.imagePaths?.length || 0), 0) === before.images
+              && cached.extras.categories.length === before.categories && cached.extras.templates.length === before.templates) {
+            return { records: structuredClone(cached.records), extras: structuredClone(cached.extras), head: before };
+          }
+          const records = await readAllRows(context, "records", before.records);
+          const images = await readAllRows(context, "record_images", before.images, "record_id, storage_path, mime_type", "storage_path");
+          const categories = await readAllRows(context, "categories", before.categories);
+          const templates = await readAllRows(context, "templates", before.templates);
+          const after = await syncHead(context);
+          if (JSON.stringify(before) !== JSON.stringify(after)) continue;
+          const grouped = new Map();
+          for (const image of images) { if (!grouped.has(image.record_id)) grouped.set(image.record_id, []); grouped.get(image.record_id).push(image.storage_path); }
+          return { records: records.map(row => ({ ...rowToRecord(row), imagePaths: grouped.get(row.id) || [] })),
+            extras: { categories, templates }, head: after };
+        } catch (error) {
+          if (attempt === 2 || !/讀取期間/.test(error.message || "")) throw error;
+        }
+      }
+      throw new Error("帳本持續有更新，本次未能核對完整資料，請稍後重試");
+    }
+
+    async function syncSetOperation(operation, context) {
+      if (operation.kind === "extra") {
+        const response = await context.client.rpc("ledger_apply_extra", { p_household_id: context.householdId, p_entity: operation.entity,
+          p_id: operation.extraId, p_value: operation.patch, p_base: operation.base });
+        if (response.error) throw response.error;
+        if (!["applied", "conflict"].includes(response.data?.status)) throw new Error("雲端未確認分類或範本");
+        return response.data;
+      }
+      const { data, error } = await context.client.rpc("ledger_apply_operation", {
+        p_household_id: context.householdId, p_operation_id: operation.opId, p_record_id: operation.id,
+        p_kind: operation.kind, p_patch: operation.patch, p_base: operation.base
+      });
+      if (error) throw error;
+      if (!data || !["applied", "conflict", "missing", "deleted"].includes(data.status)) throw new Error("雲端未回覆有效的儲存確認");
+      return data;
     }
 
     function rowToRecord(row) {
@@ -1221,6 +1443,7 @@
         updatedBy: row.updated_by,
         updatedByLabel: row.updated_by_label,
         createdAt: Date.parse(row.created_at),
+        revision: String(row.revision || "0"),
         updatedAt: Date.parse(row.updated_at)
       });
     }
@@ -1234,7 +1457,9 @@
       }
       try {
         setSyncStatus("syncing", "正在連接 Supabase");
+        if (!createClient) ({ createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm"));
         const client = createClient(config.url, config.key, {
+          global: { fetch: timedFetch },
           auth: {
             persistSession: true,
             autoRefreshToken: true,
@@ -1259,14 +1484,21 @@
     }
 
     async function handleAuthSession(session) {
+      const nextUser = session?.user?.id || "";
+      if (state.authUserId === nextUser && state.supabase.session) {
+        state.supabase.session = session;
+        refreshSupabaseNow();
+        return;
+      }
+      state.authUserId = nextUser; state.authEpoch++;
       state.supabase.session = session;
-      renderAuthState();
+      state.supabase.protocolReady = false;
+      stopRealtime();
       if (!session) {
-        state.supabase.householdId = "";
-        state.supabase.householdName = "";
+        state.supabase.householdId = ""; state.supabase.householdName = "";
         localStorage.removeItem("ledger_household_id");
-        setSyncStatus("local", "等待 Google 登入");
-        stopRealtime();
+        state.records = []; state.local = null;
+        renderAll(); refreshSyncStatus();
         return;
       }
       setSyncStatus("syncing", "正在讀取家庭帳本");
@@ -1276,6 +1508,7 @@
     async function loadHouseholdContext() {
       const client = state.supabase.client;
       const userId = state.supabase.session?.user?.id;
+      const epoch = state.authEpoch;
       if (!client || !userId) return;
       const { data, error } = await client
         .from("household_members")
@@ -1283,6 +1516,7 @@
         .eq("user_id", userId)
         .limit(1)
         .maybeSingle();
+      if (epoch !== state.authEpoch) return;
       if (error) {
         setSyncStatus("error", supabaseErrorText(error));
         return;
@@ -1300,22 +1534,22 @@
       state.user = data.display_name || state.user;
       localStorage.setItem("ledger_household_id", data.household_id);
       localStorage.setItem("ledger_user_name", state.user);
+      await loadCachedRecords();
+      if (epoch !== state.authEpoch) return;
       await loadHouseholdMembers();
+      if (epoch !== state.authEpoch) return;
       await openSupabaseSync();
       renderAuthState();
     }
 
     async function loadHouseholdMembers() {
-      const { data, error } = await state.supabase.client
-        .from("household_members")
-        .select("display_name, role, user_id")
-        .eq("household_id", state.supabase.householdId)
-        .order("joined_at");
-      if (error || !data?.length) return;
+      const context = syncContext();
+      const { data, error } = await context.client.from("household_members")
+        .select("display_name, role, user_id").eq("household_id", context.householdId).order("joined_at");
+      if (!contextCurrent(context) || error || !data?.length) return;
       state.supabase.members = data;
-      const currentId = state.supabase.session?.user?.id;
-      const current = data.find(member => member.user_id === currentId);
-      const other = data.find(member => member.user_id !== currentId);
+      const current = data.find(member => member.user_id === context.userId);
+      const other = data.find(member => member.user_id !== context.userId);
       if (current?.display_name) state.user = current.display_name;
       if (other?.display_name) state.partner = other.display_name;
       localStorage.setItem("ledger_user_name", state.user);
@@ -1325,35 +1559,17 @@
     async function openSupabaseSync() {
       if (!state.supabase.client || !state.supabase.householdId) return;
       stopRealtime();
-      await reloadSupabaseRecords();
-      const repairChosen = localStorage.getItem("ledger_sync_repair_version") === SYNC_REPAIR_VERSION;
-      if (repairChosen) {
-        await flushOutbox();
-        if (!getOutbox().length) await reloadSupabaseRecords({ mergePending: false });
-      } else {
-        refreshSyncStatus();
-      }
-      state.supabase.channel = state.supabase.client
-        .channel(`records-${state.supabase.householdId}`)
-        .on(
-          "postgres_changes",
-          {
-            event: "*",
-            schema: "public",
-            table: "records",
-            filter: `household_id=eq.${state.supabase.householdId}`
-          },
-          () => reloadSupabaseRecords()
-        )
-        .subscribe(async status => {
+      const context = syncContext();
+      state.supabase.channel = context.client.channel("safe-ledger-" + context.householdId)
+        .on("postgres_changes", { event: "*", schema: "public", table: "ledger_sync_state",
+          filter: "household_id=eq." + context.householdId }, () => { if (contextCurrent(context)) refreshSupabaseNow({ force: true }); })
+        .subscribe(status => {
+          if (!contextCurrent(context)) return;
           state.supabase.channelStatus = status;
-          if (status === "SUBSCRIBED") {
-            await reloadSupabaseRecords();
-          } else if (["CHANNEL_ERROR", "TIMED_OUT"].includes(status)) {
-            state.supabase.lastError = "即時連線中斷，將在回到前景時重試";
-            refreshSyncStatus();
-          }
+          if (status === "SUBSCRIBED") refreshSupabaseNow({ force: true });
+          else refreshSyncStatus();
         });
+      await refreshSupabaseNow({ force: true });
     }
 
     function stopRealtime() {
@@ -1364,40 +1580,26 @@
       state.supabase.channelStatus = "CLOSED";
     }
 
-    async function reloadSupabaseRecords({ mergePending = true } = {}) {
-      if (!state.supabase.client || !state.supabase.householdId) return;
-      const [recordsResult, imagesResult] = await Promise.all([
-        state.supabase.client
-          .from("records")
-          .select("*")
-          .eq("household_id", state.supabase.householdId)
-          .order("record_date", { ascending: false })
-          .order("updated_at", { ascending: false }),
-        state.supabase.client
-          .from("record_images")
-          .select("record_id, storage_path, mime_type")
-          .eq("household_id", state.supabase.householdId)
-      ]);
-      if (recordsResult.error) {
-        state.supabase.lastError = supabaseErrorText(recordsResult.error);
-        refreshSyncStatus();
+    async function reloadSupabaseRecords() {
+      const context = syncContext();
+      if (!context.client || !context.userId || !context.householdId || !navigator.onLine) return false;
+      try {
+        const snapshot = await readCloudSnapshot(context);
+        if (!contextCurrent(context)) return false;
+        const contentChanged = JSON.stringify(state.local?.head) !== JSON.stringify(snapshot.head);
+        await mutateLocal(doc => {
+          if (doc.head && BigInt(doc.head.generation) > BigInt(snapshot.head.generation)) return;
+          doc.records = snapshot.records; doc.extras = snapshot.extras;
+          doc.head = snapshot.head; doc.verifiedAt = new Date().toISOString();
+        }, context.scope, { broadcast: contentChanged });
+        if (!contextCurrent(context)) return false;
+        state.supabase.lastError = "";
+        renderAll(); refreshSyncStatus();
+        return true;
+      } catch (error) {
+        if (contextCurrent(context)) { state.supabase.lastError = supabaseErrorText(error); refreshSyncStatus(); }
         return false;
       }
-      const imagesByRecord = new Map();
-      (imagesResult.data || []).forEach(image => {
-        if (!imagesByRecord.has(image.record_id)) imagesByRecord.set(image.record_id, []);
-        imagesByRecord.get(image.record_id).push(image.storage_path);
-      });
-      const records = (recordsResult.data || []).map(row => ({
-        ...rowToRecord(row),
-        imagePaths: imagesByRecord.get(row.id) || []
-      }));
-      state.records = (mergePending ? pendingMerged(records) : records).sort(sortRecords);
-      saveCachedRecords();
-      renderAll();
-      if (!getOutbox().length) state.supabase.lastError = "";
-      refreshSyncStatus();
-      return true;
     }
 
     async function signInWithGoogle() {
@@ -1415,12 +1617,10 @@
     }
 
     async function signOutSupabase() {
-      stopRealtime();
-      await state.supabase.client?.auth.signOut();
-      state.supabase.session = null;
-      state.supabase.householdId = "";
-      renderAuthState();
-      setSyncStatus("local", "已登出・本機資料仍保留");
+      if ((getOutbox().length || getImageOutbox().length) && !await confirmAction("仍有內容尚未上傳", "待上傳內容會保留於此裝置，請勿清除瀏覽器資料。確定先登出？")) return;
+      const { error } = await state.supabase.client.auth.signOut();
+      if (error) { showToast(supabaseErrorText(error)); return; }
+      await handleAuthSession(null);
     }
 
     function supabaseErrorText(error) {
@@ -1433,189 +1633,123 @@
     }
 
     async function flushOutbox() {
-      if (!state.supabase.client || !state.supabase.session || !state.supabase.householdId) return false;
-      if (localStorage.getItem("ledger_sync_repair_version") !== SYNC_REPAIR_VERSION) {
-        refreshSyncStatus();
-        return false;
-      }
+      const context = syncContext();
+      if (!context.client || !context.userId || !context.householdId || !navigator.onLine || state.resolving) return false;
       if (state.supabase.flushPromise) return state.supabase.flushPromise;
-      state.supabase.flushPromise = (async () => {
-        const operations = getOutbox();
-        if (!operations.length) {
-          refreshSyncStatus();
-          await uploadReceiptOutbox();
-          return !getImageOutbox().length;
-        }
-        setSyncStatus("syncing", `${operations.length} 筆正在同步`);
-        const remaining = [];
-        let firstError = "";
-        for (const operation of operations) {
+      const work = async () => {
+        await syncHead(context);
+        const attempted = new Set(), blockedIds = new Set();
+        while (contextCurrent(context)) {
+          const latest = await readLocal(context.scope);
+          const operation = latest.operations.find(op => !attempted.has(op.opId) && !blockedIds.has(op.id));
+          if (!operation) break;
+          attempted.add(operation.opId);
+          if (operation.actorId && operation.actorId !== context.userId) {
+            await mutateLocal(doc => { const saved = doc.operations.find(op => op.opId === operation.opId); if (saved) { saved.status = "review"; saved.reason = "由另一個登入帳號建立，請使用原帳號同步或逐筆確認"; } }, context.scope);
+            blockedIds.add(operation.id); continue;
+          }
+          if (["review", "conflict"].includes(operation.status)) { blockedIds.add(operation.id); continue; }
+          setSyncStatus("syncing", "正在上傳並核對帳目");
           try {
-            let result;
-            if (operation.type === "delete") {
-              result = await state.supabase.client
-                .from("records")
-                .delete()
-                .eq("household_id", state.supabase.householdId)
-                .eq("id", operation.id);
-              if (result.error) throw result.error;
-            } else {
-              await syncSetOperation(operation);
-            }
+            const result = await syncSetOperation(operation, context);
+            await mutateLocal(doc => {
+              const pending = doc.operations.find(op => op.opId === operation.opId);
+              if (!pending) return;
+              if (result.status !== "applied") {
+                pending.status = "conflict"; pending.reason = result.status === "conflict" ? "另一台已修改這筆資料" : "雲端已無此筆，不會自動重建";
+                pending.remote = result.record; blockedIds.add(operation.id);
+                return;
+              }
+              // Acknowledge ONLY this immutable operation ID, never the entire queue.
+              doc.operations = doc.operations.filter(op => op.opId !== operation.opId);
+              if (operation.kind === "extra") {
+                doc.extras[operation.entity] = doc.extras[operation.entity].filter(item => item.id !== operation.extraId).concat(result.extra);
+                doc.verifiedAt = null; return;
+              }
+              const previous = doc.records.find(r => r.id === operation.id);
+              if (result.record) {
+                const record = rowToRecord(result.record);
+                if (!previous || BigInt(record.revision) >= BigInt(previous.revision || "0")) {
+                  record.imagePaths = previous?.imagePaths || [];
+                  doc.records = doc.records.filter(r => r.id !== record.id).concat(record);
+                }
+              } else {
+                doc.records = doc.records.filter(r => r.id !== operation.id);
+                doc.images = doc.images.filter(job => job.recordId !== operation.id || job.kind === "cleanup");
+                if (result.removed_paths?.length) doc.images.push({ id: makeId(), kind: "cleanup", paths: result.removed_paths, status: "pending" });
+              }
+              doc.verifiedAt = null;
+            }, context.scope);
           } catch (error) {
-            remaining.push(operation);
-            firstError ||= supabaseErrorText(error);
-            console.error("Queued Supabase sync failed:", error);
+            blockedIds.add(operation.id);
+            await mutateLocal(doc => {
+              const op = doc.operations.find(item => item.opId === operation.opId);
+              if (op) { op.status = "error"; op.reason = supabaseErrorText(error); }
+            }, context.scope);
+            if (!navigator.onLine) break;
           }
         }
-        setOutbox(remaining);
-        state.supabase.lastError = firstError;
-        await uploadReceiptOutbox();
-        refreshSyncStatus();
-        return !remaining.length && !getImageOutbox().length;
-      })();
-      try {
-        return await state.supabase.flushPromise;
-      } finally {
-        state.supabase.flushPromise = null;
-      }
+        if (contextCurrent(context)) await uploadReceiptOutbox(context);
+        const latest = await readLocal(context.scope);
+        return !latest.operations.length && !latest.images.length;
+      };
+      const promise = work();
+      state.supabase.flushPromise = promise;
+      try { return await promise; } finally { if (state.supabase.flushPromise === promise) state.supabase.flushPromise = null; }
     }
 
     function refreshSyncStatus() {
-      if (!state.supabase.session) {
-        setSyncStatus("local", "等待 Google 登入");
-        return;
-      }
-      if (localStorage.getItem("ledger_sync_repair_version") !== SYNC_REPAIR_VERSION) {
-        setSyncStatus("syncing", "請確認結清同步來源");
-        return;
-      }
-      const pending = getOutbox().length + getImageOutbox().length;
-      if (state.supabase.lastError) {
-        setSyncStatus("error", pending ? `${pending} 筆同步失敗・點此查看` : state.supabase.lastError);
-        return;
-      }
-      if (pending) {
-        setSyncStatus("syncing", `${pending} 筆等待同步`);
-        return;
-      }
-      if (state.supabase.channelStatus !== "SUBSCRIBED") {
-        setSyncStatus("syncing", "正在建立即時同步");
-        return;
-      }
-      setSyncStatus("synced", `已同步・${state.supabase.householdName}`);
+      const operations = getOutbox(), images = getImageOutbox(), pending = operations.length + images.length;
+      const conflicts = [...operations, ...images].filter(item => ["review", "conflict"].includes(item.status)).length;
+      const errors = [...operations, ...images].filter(item => item.status === "error").length;
+      const stamp = state.local?.verifiedAt ? new Date(state.local.verifiedAt).toLocaleString("zh-TW") : "尚未核對";
+      if ($("sync-repair-summary")) $("sync-repair-summary").textContent = "待處理 " + pending + " 項・需確認 " + conflicts + " 項・失敗 " + errors + " 項";
+      if ($("last-sync-time")) $("last-sync-time").textContent = "最後完整核對：" + stamp + " · " + APP_VERSION;
+      if (!state.supabase.session) { setSyncStatus("local", pending ? pending + " 項已存本機・請登入上傳" : "等待 Google 登入"); return; }
+      if (!navigator.onLine) { setSyncStatus("local", "離線・" + pending + " 項保存在這台裝置"); return; }
+      if (conflicts) { setSyncStatus("error", conflicts + " 項資料差異待確認"); return; }
+      if (state.supabase.lastError) { setSyncStatus("error", state.supabase.lastError); return; }
+      if (errors) { setSyncStatus("error", errors + " 項上傳失敗・可重試"); return; }
+      if (pending) { setSyncStatus("syncing", pending + " 項已存本機・等待上傳"); return; }
+      if (!state.local?.verifiedAt || !state.supabase.protocolReady) { setSyncStatus("syncing", "等待完整核對雲端資料"); return; }
+      if (state.supabase.channelStatus !== "SUBSCRIBED") { setSyncStatus("local", "帳目已核對・即時連線重連中"); return; }
+      setSyncStatus("synced", "已同步・" + state.supabase.householdName);
     }
 
-    function syncRepairSource() {
-      return state.repairSnapshot.length ? state.repairSnapshot : state.records;
-    }
 
-    function syncRepairLivingSummary() {
-      const month = today().slice(0, 7);
-      return summary(syncRepairSource().filter(record => record.account === "living" && record.date.startsWith(month)));
-    }
 
-    function sameRecordApartFromSettlement(a, b) {
-      const fields = ["account", "type", "title", "amount", "date", "category", "payer", "payMethod", "channel", "note"];
-      return fields.every(field => String(a?.[field] ?? "") === String(b?.[field] ?? ""));
-    }
 
-    async function repairUseDeviceData() {
-      if (!state.supabase.client || !state.supabase.session || !state.supabase.householdId) {
-        showToast("請先完成 Google 登入與共同帳本連線");
-        return;
-      }
-      const source = syncRepairSource().map(record => normalizeRecord(record));
-      const totals = summary(source.filter(record => record.account === "living" && record.date.startsWith(today().slice(0, 7))));
-      const accepted = await confirmAction(
-        "以這台裝置為準？",
-        `將以這台裝置目前的生活帳 ${totals.unsettledCount} 筆、${money(totals.unsettled)} 待結清狀態寫入雲端；金額、品項與收據不會改變。`
-      );
-      if (!accepted) return;
-      try {
-        setSyncStatus("syncing", "正在校正雲端結清狀態");
-        await reloadSupabaseRecords({ mergePending: false });
-        const cloudById = new Map(state.records.map(record => [record.id, record]));
-        const settlementOnlyIds = new Set(
-          getOutbox()
-            .filter(operation => operation.type === "set" && cloudById.has(operation.id) && sameRecordApartFromSettlement(operation.record, cloudById.get(operation.id)))
-            .map(operation => operation.id)
-        );
-        setOutbox(getOutbox().filter(operation => !settlementOnlyIds.has(operation.id)));
 
-        const expenses = source.filter(record => record.type === "expense" && cloudById.has(record.id));
-        for (let index = 0; index < expenses.length; index += 10) {
-          const batch = expenses.slice(index, index + 10);
-          const results = await Promise.all(batch.map(record => state.supabase.client
-            .from("records")
-            .update({
-              is_settled: record.payer === "共同分攤" ? true : record.isSettled,
-              updated_by: state.supabase.session.user.id,
-              updated_by_label: state.user,
-              updated_at: new Date().toISOString()
-            })
-            .eq("household_id", state.supabase.householdId)
-            .eq("id", record.id)
-            .select("id")
-          ));
-          const failed = results.find(result => result.error || !result.data?.length);
-          if (failed) throw failed.error || new Error("有紀錄未能寫入雲端");
-        }
-        localStorage.setItem("ledger_sync_repair_version", SYNC_REPAIR_VERSION);
-        state.supabase.lastError = "";
-        await flushOutbox();
-        await reloadSupabaseRecords({ mergePending: false });
-        state.repairSnapshot = state.records.map(record => ({ ...record }));
-        renderSettings();
-        showToast(`修復完成・目前 ${totals.unsettledCount} 筆待結清`);
-      } catch (error) {
-        localStorage.removeItem("ledger_sync_repair_version");
-        state.supabase.lastError = supabaseErrorText(error);
-        refreshSyncStatus();
-        showToast(state.supabase.lastError);
-      }
-    }
-
-    async function repairUseCloudData() {
-      if (!state.supabase.client || !state.supabase.session || !state.supabase.householdId) {
-        showToast("請先完成 Google 登入與共同帳本連線");
-        return;
-      }
-      const accepted = await confirmAction(
-        "以雲端資料為準？",
-        "這台裝置尚未成功上傳的舊結清變更會被捨棄，並重新下載共同帳本；金額、品項與收據不會刪除。"
-      );
-      if (!accepted) return;
-      setOutbox([]);
-      localStorage.setItem("ledger_sync_repair_version", SYNC_REPAIR_VERSION);
-      state.supabase.lastError = "";
-      const loaded = await reloadSupabaseRecords({ mergePending: false });
-      if (!loaded) {
-        localStorage.removeItem("ledger_sync_repair_version");
-        return;
-      }
-      state.repairSnapshot = state.records.map(record => ({ ...record }));
-      renderSettings();
-      showToast("已重新下載雲端結清狀態");
-    }
 
     async function refreshSupabaseNow({ force = false } = {}) {
-      if (!state.supabase.client || !state.supabase.session || !state.supabase.householdId || !navigator.onLine) return false;
-      const now = Date.now();
-      if (!force && now - state.supabase.lastForegroundSync < 1500) return false;
-      if (state.supabase.refreshPromise) return state.supabase.refreshPromise;
-      state.supabase.lastForegroundSync = now;
-      state.supabase.refreshPromise = (async () => {
-        const repairChosen = localStorage.getItem("ledger_sync_repair_version") === SYNC_REPAIR_VERSION;
-        if (repairChosen) await flushOutbox();
-        const loaded = await reloadSupabaseRecords({ mergePending: repairChosen });
-        refreshSyncStatus();
+      if (!state.supabase.client || !state.supabase.session || !state.supabase.householdId || !navigator.onLine) { refreshSyncStatus(); return false; }
+      if (state.supabase.refreshPromise) { state.syncAgain = true; return state.supabase.refreshPromise; }
+      if (!force && Date.now() - state.supabase.lastForegroundSync < 1500) return false;
+      const context = syncContext();
+      state.supabase.lastForegroundSync = Date.now();
+      const work = async () => {
+        let loaded = false;
+        for (let pass = 0; pass < 3 && contextCurrent(context); pass++) {
+          state.syncAgain = false;
+          try {
+            const lockName = "double-rabbit-sync-" + context.scope;
+            const run = () => flushOutbox();
+            if (navigator.locks?.request) await navigator.locks.request(lockName, run);
+            else await run(); // RPC operation IDs remain idempotent across tabs.
+            if (contextCurrent(context)) loaded = await reloadSupabaseRecords();
+          } catch (error) {
+            if (contextCurrent(context)) state.supabase.lastError = supabaseErrorText(error);
+          }
+          if (!state.syncAgain) break;
+        }
+        if (contextCurrent(context)) { renderAll(); refreshSyncStatus(); }
         return loaded;
-      })();
-      try {
-        return await state.supabase.refreshPromise;
-      } finally {
-        state.supabase.refreshPromise = null;
+      };
+      const promise = work(); state.supabase.refreshPromise = promise;
+      try { return await promise; }
+      finally {
+        if (state.supabase.refreshPromise === promise) state.supabase.refreshPromise = null;
+        if (state.syncAgain && contextCurrent(context)) { state.syncAgain = false; setTimeout(() => refreshSupabaseNow({ force: true }), 500); }
       }
     }
 
@@ -1844,12 +1978,14 @@
       const [icon, color] = categoryStyle(record.category, record.account);
       const sign = record.type === "expense" ? "-" : "+";
       const amountClass = record.type === "expense" ? "text-zinc-900 dark:text-zinc-100" : "text-emerald-600 dark:text-emerald-400";
+      const pending = [...getOutbox().filter(op => op.id === record.id), ...getImageOutbox().filter(job => job.recordId === record.id)];
+      const pendingLabel = pending.some(item => ["review", "conflict"].includes(item.status)) ? "差異待確認" : pending.some(item => item.status === "error") ? "上傳失敗" : pending.length ? "待上傳" : "";
       const status = record.type === "expense"
         ? `<span class="rounded-full px-2.5 py-1 text-[10px] font-black ${record.isSettled ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/30 dark:text-emerald-400" : "bg-amber-50 text-amber-600 dark:bg-amber-950/30 dark:text-amber-400"}">${record.isSettled ? "✅ 已結清" : "⏳ 未結清"}</span>`
         : `<span class="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-black text-emerald-600 dark:bg-emerald-950/30 dark:text-emerald-400">收入</span>`;
       const imageCount = (record.images?.length || 0) + (record.imagePaths?.length || 0);
       const iconMarkup = icon === "emoji-rabbit" ? `<span aria-hidden="true">🐰</span>` : `<i class="fa-solid ${icon}"></i>`;
-      return `<button type="button" class="record-preview record-row app-card flex w-full items-center gap-3 rounded-2xl p-3.5 text-left md:p-4" data-id="${record.id}" aria-label="查看 ${escapeHtml(record.title)} 詳情">
+      return `<button type="button" class="record-preview record-row app-card flex w-full items-center gap-3 rounded-2xl p-3.5 text-left md:p-4" data-id="${escapeHtml(record.id)}" aria-label="查看 ${escapeHtml(record.title)} 詳情">
         <span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-white" style="background:${color}">${iconMarkup}</span>
         <span class="min-w-0 flex-1">
           <span class="flex items-center gap-2">
@@ -1864,6 +2000,7 @@
             ${imageCount ? `<span class="rounded-full bg-zinc-100 px-2 py-1 text-[10px] font-black text-zinc-500 dark:bg-zinc-800 dark:text-zinc-300"><i class="fa-solid fa-image mr-1"></i>${imageCount}</span>` : ""}
             ${status}
           </span>
+          ${pendingLabel ? `<span class="mt-1 block text-[11px] text-amber-600 dark:text-amber-400">${pendingLabel}</span>` : ""}
         </span>
         <i class="fa-solid fa-chevron-right shrink-0 text-xs text-zinc-300 dark:text-zinc-600"></i>
       </button>`;
@@ -1966,14 +2103,13 @@
     }
 
     function renderSettings() {
-      $("setting-user").value = state.user;
-      $("setting-partner").value = state.partner;
-      $("setting-sync-code").value = state.syncCode;
-      $("setting-supabase-url").value = localStorage.getItem("custom_supabase_url") || DEFAULT_SUPABASE_URL;
-      $("setting-supabase-key").value = localStorage.getItem("custom_supabase_key") || DEFAULT_SUPABASE_KEY;
-      const repairTotals = syncRepairLivingSummary();
-      $("sync-repair-summary").textContent = `這台裝置本月生活帳：${repairTotals.unsettledCount} 筆待結清・${money(repairTotals.unsettled)}`;
-      renderAuthState();
+      // Do not replace settings the user is currently typing during a sync render.
+      const setIdle = (id, value) => { if (state.view !== "settings" && document.activeElement !== $(id)) $(id).value = value; };
+      setIdle("setting-user", state.user); setIdle("setting-partner", state.partner);
+      setIdle("setting-sync-code", state.syncCode);
+      setIdle("setting-supabase-url", localStorage.getItem("custom_supabase_url") || DEFAULT_SUPABASE_URL);
+      setIdle("setting-supabase-key", localStorage.getItem("custom_supabase_key") || DEFAULT_SUPABASE_KEY);
+      renderAuthState(); refreshSyncStatus();
     }
 
     function renderAuthState() {
@@ -1994,10 +2130,8 @@
             : "尚未連接 Supabase";
       $("google-login").classList.toggle("hidden", Boolean(session));
       $("google-logout").classList.toggle("hidden", !session);
-      $("repair-use-device").disabled = !state.supabase.householdId;
-      $("repair-use-cloud").disabled = !state.supabase.householdId;
-      $("repair-use-device").classList.toggle("opacity-50", !state.supabase.householdId);
-      $("repair-use-cloud").classList.toggle("opacity-50", !state.supabase.householdId);
+      $("sync-check").disabled = !state.local;
+      $("sync-retry").disabled = !state.supabase.householdId;
     }
 
     function showHouseholdModal(mode = "create") {
@@ -2132,6 +2266,7 @@
 
     function openRecordModal(record = null, copy = false) {
       const normalized = record ? normalizeRecord(record) : null;
+      state.formBase = normalized && !copy ? structuredClone(normalized) : null;
       state.formAccount = normalized?.account || state.account;
       state.formType = normalized?.type || "expense";
       $("record-id").value = normalized && !copy ? normalized.id : "";
@@ -2198,56 +2333,35 @@
 
     async function saveRecordFromForm(event) {
       event.preventDefault();
+      if (state.savingRecord) return;
+      const context = syncContext();
+      if (!context.householdId) { showToast("請先登入並加入共同帳本"); return; }
       const existingId = $("record-id").value;
-      const previous = state.records.find(record => record.id === existingId);
-      const pendingFiles = [...state.pendingImageFiles];
-      const record = normalizeRecord({
-        id: existingId || makeId(),
-        account: state.formAccount,
-        type: state.formType,
-        title: $("record-title").value.trim(),
-        amount: Number($("record-amount").value),
-        date: $("record-date").value,
-        category: $("record-category").value,
-        payer: $("record-payer").value,
-        payMethod: $("record-pay-method").value,
+      const previous = state.formBase;
+      const raw = { id: existingId || makeId(), account: state.formAccount, type: state.formType,
+        title: $("record-title").value.trim(), amount: Number($("record-amount").value), date: $("record-date").value,
+        category: $("record-category").value, payer: $("record-payer").value, payMethod: $("record-pay-method").value,
         channel: state.formAccount === "rabbit" && state.formType === "expense" ? $("record-channel").value.trim() : "",
         note: $("record-note").value.trim(),
         isSettled: state.formType === "income" || $("record-payer").value === "共同分攤" ? true : !$("record-settled").checked,
-        images: previous?.images || [],
-        imagePaths: previous?.imagePaths || [],
-        createdBy: previous?.createdBy,
-        createdByLabel: previous?.createdByLabel || state.user,
-        createdAt: previous?.createdAt || Date.now(),
-        updatedAt: Date.now()
-      });
-      if (!record.title || record.amount <= 0 || !record.date) {
-        showToast("請填寫品項、金額與日期");
-        return;
-      }
-      upsertLocal(record);
-      queueOperation({ type: "set", id: record.id, record });
-      closeRecordModal();
-      showToast(existingId ? "紀錄已更新" : "已新增一筆紀錄");
-      await flushOutbox();
-      if (pendingFiles.length) {
-        try {
-          await queueReceiptFiles(record.id, pendingFiles);
-        } catch (error) {
-          console.error(error);
-          showToast("紀錄已儲存，但圖片暫時無法處理");
-        }
-      }
+        images: previous?.images || [], imagePaths: previous?.imagePaths || [], revision: previous?.revision || "0",
+        createdBy: previous?.createdBy, createdByLabel: previous?.createdByLabel || state.user,
+        createdAt: previous?.createdAt || Date.now(), updatedAt: Date.now() };
+      state.savingRecord = true;
+      const submit = $("record-form").querySelector('[type="submit"]');
+      submit.disabled = true;
+      try {
+        validateRecord(raw);
+        const record = normalizeRecord(raw);
+        const images = await prepareReceiptFiles(record.id, state.pendingImageFiles);
+        if (!contextCurrent(context)) throw new Error("登入帳號已改變，請重新開啟表單");
+        await queueOperation(makeOperation(existingId ? "update" : "create", record, previous), images);
+        closeRecordModal(); showToast("帳目與照片已保存在此裝置，正在等待雲端確認");
+        refreshSupabaseNow({ force: true });
+      } catch (error) { showToast(error?.name?.includes("Quota") ? storageError(error) : error.message || storageError(error)); }
+      finally { state.savingRecord = false; submit.disabled = false; }
     }
 
-    function upsertLocal(record) {
-      const index = state.records.findIndex(item => item.id === record.id);
-      if (index >= 0) state.records[index] = record;
-      else state.records.push(record);
-      state.records.sort(sortRecords);
-      saveCachedRecords();
-      renderAll();
-    }
 
     function detailRow(label, value) {
       return `<div class="flex items-start justify-between gap-4 py-3">
@@ -2315,32 +2429,31 @@
     }
 
     async function toggleDetailSettlement() {
+      if (state.changingSettlement) return;
       const record = currentDetailRecord();
       if (!record || record.type !== "expense" || record.payer === "共同分攤") return;
-      record.isSettled = !record.isSettled;
-      record.updatedAt = Date.now();
-      upsertLocal(record);
-      renderRecordDetail(record);
-      queueOperation({ type: "set", id: record.id, record });
-      const synced = await flushOutbox();
-      if (synced) await reloadSupabaseRecords({ mergePending: false });
-      showToast(synced
-        ? (record.isSettled ? "已標記為結清並同步" : "已改為未結清並同步")
-        : "已暫存在這台裝置・等待同步");
+      state.changingSettlement = true;
+      try {
+        const updated = { ...record, isSettled: !record.isSettled, updatedAt: Date.now() };
+        await queueOperation(makeOperation("update", updated, structuredClone(record), ["is_settled"]));
+        renderRecordDetail(updated);
+        showToast("結清變更已存本機，等待雲端確認");
+        refreshSupabaseNow({ force: true });
+      } catch (error) { showToast(error.message || storageError(error)); }
+      finally { state.changingSettlement = false; }
     }
 
     async function deleteRecord(record) {
-      if (!record) return;
-      const accepted = await confirmAction("刪除這筆紀錄？", `「${record.title}」刪除後，其他裝置也會同步移除。`);
+      if (!record || state.deletingRecord) return;
+      const accepted = await confirmAction("刪除這筆紀錄？", "「" + record.title + "」會在雲端確認版本後刪除；若另一人已修改，將先請你確認差異。");
       if (!accepted) return;
-      await deleteRecordReceipts(record);
-      state.records = state.records.filter(item => item.id !== record.id);
-      saveCachedRecords();
-      closeRecordDetails();
-      renderAll();
-      queueOperation({ type: "delete", id: record.id });
-      showToast("紀錄已刪除");
-      flushOutbox();
+      state.deletingRecord = true;
+      try {
+        await queueOperation(makeOperation("delete", record, structuredClone(record)));
+        closeRecordDetails(); showToast("刪除要求已保存在此裝置，等待同步");
+        refreshSupabaseNow({ force: true });
+      } catch (error) { showToast(error.message || storageError(error)); }
+      finally { state.deletingRecord = false; }
     }
 
     async function openReceiptGallery(record) {
@@ -2467,11 +2580,6 @@
       applyReceiptTransform();
     }
 
-    async function deleteRecordReceipts(record) {
-      if (!state.supabase.client || !state.supabase.householdId || !record.imagePaths?.length) return;
-      const storageResult = await state.supabase.client.storage.from("receipts").remove(record.imagePaths);
-      if (storageResult.error) console.error("Receipt cleanup failed:", storageResult.error);
-    }
 
     function confirmAction(title, message) {
       $("confirm-title").textContent = title;
@@ -2540,206 +2648,224 @@
       $("insight-modal").classList.add("flex");
     }
 
-    async function exportBackup() {
-      showToast("正在整理完整備份…");
-      let records = state.records.map(record => ({ ...record }));
-      let categories = [];
-      let templates = [];
-      if (state.supabase.client && state.supabase.householdId) {
-        const [categoryResult, templateResult] = await Promise.all([
-          state.supabase.client.from("categories").select("*").eq("household_id", state.supabase.householdId),
-          state.supabase.client.from("templates").select("*").eq("household_id", state.supabase.householdId)
-        ]);
-        categories = categoryResult.data || [];
-        templates = templateResult.data || [];
-        records = await Promise.all(records.map(async record => {
-          const images = [...(record.images || [])];
-          for (const path of record.imagePaths || []) {
-            const { data, error } = await state.supabase.client.storage.from("receipts").download(path);
-            if (!error && data) images.push(await blobToDataUrl(data));
-          }
-          return { ...record, images };
-        }));
-      }
-      const payload = {
-        format: "double-rabbit-ledger",
-        version: 3,
-        exportedAt: new Date().toISOString(),
-        syncCode: state.syncCode,
-        currentUser: state.user,
-        partnerUser: state.partner,
-        householdId: state.supabase.householdId || null,
-        records,
-        categories,
-        templates
-      };
+    function validateRecord(raw) {
+      if (!raw || typeof raw !== "object") throw new Error("備份含有無效紀錄");
+      if (raw.id != null && (typeof raw.id !== "string" || !raw.id.length || raw.id.length > 128 || /[\u0000-\u001f"'<>]/.test(raw.id))) throw new Error("紀錄編號格式不正確");
+      if (!["living", "rabbit"].includes(raw.account) || !["expense", "income"].includes(raw.type)) throw new Error("帳本或收支類型不正確");
+      const amount = Number(raw.amount);
+      if (!Number.isFinite(amount) || amount <= 0 || amount > 9999999999.99 || Math.abs(amount * 100 - Math.round(amount * 100)) > 0.0001) throw new Error("金額須大於零，最多兩位小數");
+      const date = String(raw.date || "");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date)) || new Date(date + "T00:00:00Z").toISOString().slice(0, 10) !== date) throw new Error("日期格式不正確");
+      if (!String(raw.title || raw.name || "").trim() || String(raw.title || raw.name || "").length > 100) throw new Error("品項名稱須為 1～100 個字");
+      if (raw.isSettled != null && typeof raw.isSettled !== "boolean") throw new Error("結清狀態格式不正確");
+    }
+
+    function downloadJson(payload, name) {
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(blob);
-      link.download = `雙兔生活記帳_${safeFilePart(state.syncCode)}_${today()}.json`;
-      link.click();
-      URL.revokeObjectURL(link.href);
-      showToast("備份檔已下載");
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a"); link.href = url; link.download = name; link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+
+    async function serializeLocal(doc) {
+      const result = structuredClone(doc);
+      for (const job of result.images) {
+        if (job.blob) { job.dataUrl = await blobToDataUrl(job.blob); delete job.blob; }
+      }
+      for (const recovery of result.recovery || []) {
+        for (const job of recovery.images || []) {
+          if (job.blob) { job.dataUrl = await blobToDataUrl(job.blob); delete job.blob; }
+        }
+      }
+      return result;
+    }
+
+    async function captureBackup(context) {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        let snapshot = null, cloudError = "";
+        if (context.client && context.userId && context.householdId && navigator.onLine) {
+          try { snapshot = await readCloudSnapshot(context); }
+          catch (error) { cloudError = supabaseErrorText(error); }
+        } else cloudError = "離線或未登入，僅備份此裝置現有資料";
+        if (!contextCurrent(context)) throw new Error("帳號已改變，請重新備份");
+        const local = await readLocal(context.scope);
+        if (snapshot) {
+          const after = await syncHead(context);
+          if (JSON.stringify(after) !== JSON.stringify(snapshot.head)) continue;
+        }
+        return { local, snapshot, cloudError };
+      }
+      throw new Error("帳本持續更新，請稍後重試備份");
+    }
+
+    async function exportBackup() {
+      if (state.backupBusy || !state.localDB) return;
+      state.backupBusy = true; $("export-backup").disabled = true;
+      const context = syncContext();
+      try {
+        $("backup-status").textContent = "正在核對帳目與收據，請保留此頁面…";
+        const capture = () => captureBackup(context);
+        const { local, snapshot, cloudError } = navigator.locks?.request
+          ? await navigator.locks.request("double-rabbit-sync-" + context.scope, capture) : await capture();
+        const records = pendingMerged(snapshot?.records || local.records, local.operations);
+        const attachments = [], failures = [];
+        let expected = 0;
+        for (const record of records) {
+          for (let i = 0; i < (record.images || []).length; i++) {
+            expected++; attachments.push({ recordId: record.id, dataUrl: record.images[i], source: "legacy-" + i });
+          }
+          for (const path of record.imagePaths || []) {
+            expected++;
+            try {
+              if (!context.client || !context.userId || !navigator.onLine) throw new Error("目前無法下載雲端照片");
+              const { data, error } = await context.client.storage.from("receipts").download(path);
+              if (error || !data) throw error || new Error("照片不存在");
+              attachments.push({ recordId: record.id, storagePath: path, dataUrl: await blobToDataUrl(data) });
+            } catch (error) { failures.push({ recordId: record.id, storagePath: path, message: String(error.message || error) }); }
+          }
+        }
+        const serialized = await serializeLocal(local);
+        for (const job of serialized.images.filter(item => item.kind !== "cleanup")) {
+          expected++;
+          attachments.push({ recordId: job.recordId, dataUrl: job.dataUrl, pending: true, source: job.id });
+        }
+        const complete = Boolean(snapshot) && !failures.length;
+        const payload = { format: "double-rabbit-ledger", version: 4, appVersion: APP_VERSION,
+          exportedAt: new Date().toISOString(), householdId: context.householdId, syncCode: state.syncCode,
+          currentUser: state.user, partnerUser: state.partner, records,
+          categories: snapshot?.extras.categories || local.extras.categories,
+          templates: snapshot?.extras.templates || local.extras.templates,
+          attachments, deviceRecovery: serialized,
+          manifest: { complete, cloudVerified: Boolean(snapshot), cloudGeneration: snapshot?.head.generation || null,
+            recordCount: records.length, photoExpected: expected, photoIncluded: attachments.length,
+            photoFailures: failures, cloudError, pendingOperations: local.operations.length } };
+        downloadJson(payload, "雙兔生活記帳_" + today() + (complete ? "_已核對" : "_部分備份") + ".json");
+        $("backup-status").textContent = "已產生備份：帳目 " + records.length + " 筆、照片 " + attachments.length + "/" + expected + " 張。" +
+          (complete ? "已完整讀取雲端，另保留本機待上傳內容。" : "這是部分備份：" + (cloudError || "有照片下載失敗") + "，請重新備份。");
+        $("export-backup").textContent = complete ? "下載 JSON 備份" : "重新嘗試完整備份";
+        showToast(complete ? "備份已產生，請確認檔案已存到裝置" : "部分備份已產生，仍有內容尚未備齊");
+      } catch (error) { $("backup-status").textContent = error.message || "備份失敗，請重試"; showToast($("backup-status").textContent); }
+      finally { state.backupBusy = false; $("export-backup").disabled = false; }
+    }
+
+    async function receiptJobFromData(recordId, dataUrl) {
+      if (typeof dataUrl !== "string" || !/^data:image\/(jpeg|png|webp);base64,[a-z0-9+/=\s]+$/i.test(dataUrl)) throw new Error("收據只支援有效的 JPG、PNG 或 WebP 內嵌圖片");
+      const blob = await fetch(dataUrl).then(response => response.blob());
+      if (!blob.size || blob.size > 5 * 1024 * 1024) throw new Error("收據圖片大小須在 5 MB 以內");
+      const digest = [...new Uint8Array(await crypto.subtle.digest("SHA-256", await new Blob([recordId, "\u0000", blob]).arrayBuffer()))].map(x => x.toString(16).padStart(2, "0")).join("");
+      return { id: digest, recordId, blob, mimeType: blob.type, status: "pending" };
     }
 
     async function importBackup(file) {
-      if (!file) return;
+      if (!file || state.importPlan) return;
+      const context = syncContext();
       try {
+        if (!context.householdId) throw new Error("請先登入並加入共同帳本，再預覽匯入");
+        if (file.size > 128 * 1024 * 1024) throw new Error("備份超過 128 MB，請先分批處理，避免手機記憶體不足");
         const payload = JSON.parse(await file.text());
+        if (payload.version > 4) throw new Error("此備份版本較新，請先更新網頁");
         const source = Array.isArray(payload) ? payload : payload.records;
-        if (!Array.isArray(source)) throw new Error("找不到 records");
-        const imageCount = source.reduce((total, record) => total + (Array.isArray(record.images) ? record.images.length : 0), 0);
-        const destination = state.supabase.session && state.supabase.householdId ? "Supabase 家庭帳本" : "本機暫存";
-        const accepted = await confirmAction("匯入備份？", `將把 ${source.length} 筆紀錄${imageCount ? `及 ${imageCount} 張圖片` : ""}匯入${destination}；相同 ID 會更新。`);
-        if (!accepted) return;
-        if (state.supabase.session && state.supabase.householdId) {
-          await migrateBackupToSupabase(payload, source);
-          return;
-        }
-        const imported = source.map(normalizeRecord);
-        const map = new Map(state.records.map(record => [record.id, record]));
-        imported.forEach(record => map.set(record.id, record));
-        state.records = [...map.values()].sort(sortRecords);
-        saveCachedRecords();
-        imported.forEach(record => queueOperation({ type: "set", id: record.id, record }));
-        const backupUser = payload.members?.user || payload.currentUser;
-        const backupPartner = payload.members?.partner || payload.partnerUser;
-        if (backupUser) {
-          state.user = backupUser;
-          state.partner = backupPartner || state.partner;
-          localStorage.setItem("ledger_user_name", state.user);
-          localStorage.setItem("ledger_partner_name", state.partner);
-        }
-        renderAll();
-        showToast(`已暫存 ${imported.length} 筆紀錄；登入後可上傳 Supabase`);
-        flushOutbox();
-      } catch (error) {
-        console.error(error);
-        showToast(error?.message?.slice(0, 70) || "備份檔格式不正確");
-      } finally {
-        $("import-backup").value = "";
-      }
-    }
-
-    function setMigrationProgress(done, total, message) {
-      const percent = total ? Math.round(done / total * 100) : 0;
-      $("migration-progress").style.width = `${percent}%`;
-      $("migration-counter").textContent = `${percent}%`;
-      $("migration-status").textContent = message;
-    }
-
-    async function migrateBackupToSupabase(payload, source) {
-      const client = state.supabase.client;
-      const householdId = state.supabase.householdId;
-      const categories = Array.isArray(payload.categories) ? payload.categories : [];
-      const templates = Array.isArray(payload.templates) ? payload.templates : [];
-      const imageJobs = source.flatMap(record =>
-        (Array.isArray(record.images) ? record.images : []).map((image, index) => ({ record, image, index }))
-      );
-      const total = source.length + categories.length + templates.length + imageJobs.length;
-      let done = 0;
-      $("migration-modal").classList.remove("hidden");
-      $("migration-modal").classList.add("flex");
-      setMigrationProgress(done, total, "正在匯入帳目…");
-      try {
-        const normalizedRecords = source.map(normalizeRecord);
-        for (let start = 0; start < normalizedRecords.length; start += 100) {
-          const chunk = normalizedRecords.slice(start, start + 100).map(recordToRow);
-          const { error } = await client.from("records").upsert(chunk, { onConflict: "household_id,id" });
-          if (error) throw error;
-          done += chunk.length;
-          setMigrationProgress(done, total, `已匯入 ${done}/${source.length} 筆帳目`);
-        }
-
-        if (categories.length) {
-          const categoryRows = categories.map((category, index) => ({
-            household_id: householdId,
-            id: String(category.id || `legacy-category-${index}`),
-            account: category.account === "rabbit" ? "rabbit" : "living",
-            type: category.type === "income" ? "income" : "expense",
-            name: String(category.name || "其他"),
-            icon: String(category.icon || "fa-receipt"),
-            color: String(category.color || "#71717a")
-          }));
-          const { error } = await client.from("categories").upsert(categoryRows, { onConflict: "household_id,id" });
-          if (error) throw error;
-          done += categoryRows.length;
-          setMigrationProgress(done, total, "分類已匯入");
-        }
-
-        if (templates.length) {
-          const templateRows = templates.map((template, index) => ({
-            household_id: householdId,
-            id: String(template.id || `legacy-template-${index}`),
-            account: template.account === "rabbit" ? "rabbit" : "living",
-            type: template.type === "income" ? "income" : "expense",
-            title: String(template.title || "常用紀錄"),
-            amount: Number(template.amount) || 0,
-            category: String(template.category || "其他"),
-            payer: String(template.payer || "共同分攤"),
-            pay_method: String(template.payMethod || "其他"),
-            channel: String(template.channel || "")
-          }));
-          const { error } = await client.from("templates").upsert(templateRows, { onConflict: "household_id,id" });
-          if (error) throw error;
-          done += templateRows.length;
-          setMigrationProgress(done, total, "常用範本已匯入");
-        }
-
-        for (const job of imageJobs) {
-          if (typeof job.image !== "string" || !job.image.startsWith("data:image/")) {
-            done += 1;
-            continue;
+        if (!Array.isArray(source)) throw new Error("備份找不到帳目清單");
+        const ids = new Set();
+        const imported = source.map(raw => {
+          const compatible = { ...raw, id: raw.id || makeId(), account: raw.account || "living", type: raw.type || "expense" };
+          validateRecord(compatible);
+          const record = normalizeRecord(compatible);
+          if (ids.has(record.id)) throw new Error("備份有重複的紀錄編號，請先核對");
+          ids.add(record.id); return record;
+        });
+        if (!await reloadSupabaseRecords()) throw new Error("目前不能完整核對雲端，未匯入任何內容；請連線後重試");
+        if (!contextCurrent(context)) throw new Error("帳號已改變，請重新匯入");
+        const current = new Map(state.records.map(record => [record.id, record]));
+        const entries = imported.map(record => {
+          const base = current.get(record.id);
+          return { record, base: base ? structuredClone(base) : null,
+            patch: base ? changedValues(recordValues(base), recordValues(record)) : recordValues(record) };
+        });
+        const attachments = Array.isArray(payload.attachments) ? payload.attachments : [];
+        const jobs = [];
+        for (const entry of entries) {
+          const sources = attachments.filter(a => a.recordId === entry.record.id);
+          if (!sources.length) sources.push(...entry.record.images.map(dataUrl => ({ dataUrl })));
+          for (const source of sources) {
+            if (payload.householdId === context.householdId && source.storagePath && entry.base?.imagePaths?.includes(source.storagePath)) continue;
+            const job = await receiptJobFromData(entry.record.id, source.dataUrl);
+            const path = context.householdId + "/" + safeFilePart(job.recordId) + "/" + job.id + (job.mimeType === "image/png" ? ".png" : job.mimeType === "image/webp" ? ".webp" : ".jpg");
+            if (!entry.base?.imagePaths?.includes(path) && !jobs.some(x => x.recordId === job.recordId && x.id === job.id)) jobs.push(job);
           }
-          const match = job.image.match(/^data:(image\/[a-z0-9.+-]+);base64,/i);
-          const mimeType = match?.[1] || "image/jpeg";
-          const extension = mimeType.includes("png") ? "png" : mimeType.includes("webp") ? "webp" : "jpg";
-          const blob = await fetch(job.image).then(response => response.blob());
-          const storagePath = `${householdId}/${safeFilePart(job.record.id)}/legacy-${job.index}.${extension}`;
-          const upload = await client.storage.from("receipts").upload(storagePath, blob, {
-            contentType: mimeType,
-            upsert: true,
-            cacheControl: "3600"
-          });
-          if (upload.error) throw upload.error;
-          const metadata = await client.from("record_images").upsert({
-            household_id: householdId,
-            record_id: job.record.id,
-            storage_path: storagePath,
-            mime_type: mimeType
-          }, { onConflict: "storage_path" });
-          if (metadata.error) throw metadata.error;
-          done += 1;
-          setMigrationProgress(done, total, `正在搬移收據圖片 ${done - source.length - categories.length - templates.length}/${imageJobs.length}`);
+          entry.record.images = []; // Photos are queued as blobs, not duplicated in every record.
         }
-
-        const backupUser = payload.currentUser || payload.members?.user;
-        const backupPartner = payload.partnerUser || payload.members?.partner;
-        if (backupUser) {
-          state.user = backupUser;
-          state.partner = backupPartner || state.partner;
-          localStorage.setItem("ledger_user_name", state.user);
-          localStorage.setItem("ledger_partner_name", state.partner);
-        }
-        setMigrationProgress(total, total, "正在核對匯入結果…");
-        await reloadSupabaseRecords();
-        const importedIds = new Set(normalizedRecords.map(record => record.id));
-        const verified = state.records.filter(record => importedIds.has(record.id)).length;
-        if (verified !== normalizedRecords.length) {
-          throw new Error(`核對失敗：預期 ${normalizedRecords.length} 筆，實際找到 ${verified} 筆`);
-        }
-        setTimeout(() => {
-          $("migration-modal").classList.add("hidden");
-          $("migration-modal").classList.remove("flex");
-        }, 450);
-        showToast(`搬移完成：${verified} 筆帳目、${imageJobs.length} 張圖片`);
-      } catch (error) {
-        console.error("Supabase migration failed:", error);
-        $("migration-modal").classList.add("hidden");
-        $("migration-modal").classList.remove("flex");
-        throw new Error(`搬移中止：${supabaseErrorText(error)}`);
-      }
+        state.importPlan = { context, entries, jobs, payload, extras: buildExtraImport(payload), head: state.local.head };
+        renderImportPreview();
+      } catch (error) { state.importPlan = null; showToast(error.message || "無法讀取備份"); }
+      finally { $("import-backup").value = ""; }
     }
+
+    function renderImportPreview() {
+      const plan = state.importPlan;
+      const added = plan.entries.filter(e => !e.base).length;
+      const changed = plan.entries.filter(e => e.base && Object.keys(e.patch).length).length;
+      $("import-summary").textContent = "新增 " + added + " 筆、差異 " + changed + " 筆、待匯入照片 " + plan.jobs.length + " 張。舊資料預設不覆蓋，請勾選要採用的欄位。";
+      $("import-entries").innerHTML = plan.entries.map((entry, index) => {
+        if (!entry.base) return '<label class="block rounded-xl border border-zinc-300 p-3 dark:border-zinc-700"><input type="checkbox" data-import-new="' + index + '" checked> 新增：' + escapeHtml(entry.record.title) + ' ' + money(entry.record.amount) + '</label>';
+        if (!Object.keys(entry.patch).length) return "";
+        return '<section class="rounded-xl border border-zinc-300 p-3 dark:border-zinc-700"><h3 class="font-bold">' + escapeHtml(entry.record.title) + '</h3>' +
+          Object.keys(entry.patch).map(key => '<label class="mt-3 block break-words text-sm"><input type="checkbox" data-import-index="' + index + '" data-field="' + key + '"> ' +
+            FIELD_LABELS[key] + '：目前 ' + escapeHtml(displayField(key, recordValues(entry.base)[key])) + ' → 備份 ' + escapeHtml(displayField(key, entry.patch[key])) + '</label>').join("") + '</section>';
+      }).join("") || '<p class="text-sm">帳目內容相同，可選擇補入缺少的照片。</p>';
+      $("import-photos").checked = false;
+      $("import-extras").checked = false;
+      $("import-extras-label").textContent = "同時匯入分類／範本差異（" + plan.extras.length + " 項）";
+      $("import-extra-diff").textContent = plan.extras.map(op => (op.entity === "categories" ? "分類：" : "範本：") + (op.patch.name || op.patch.title) + " · " + JSON.stringify(op.base) + " → " + JSON.stringify(op.patch)).join("\n");
+      const ids = new Set(plan.entries.map(entry => entry.record.id));
+      const orphans = (plan.payload.attachments || []).filter(item => !ids.has(item.recordId)).length;
+      $("import-warning").textContent = (plan.payload.manifest?.complete === false ? "這份檔案標示為部分備份；缺少的照片無法由此檔還原。" : "") + (orphans ? "另有 " + orphans + " 張照片沒有對應帳目，仍保留於原備份，這次不直接匯入。" : "");
+      $("import-preview").classList.remove("hidden"); $("import-preview").classList.add("flex");
+    }
+
+    async function confirmImportPreview() {
+      const plan = state.importPlan;
+      if (!plan || state.importing) return;
+      state.importing = true; $("import-confirm").disabled = true;
+      try {
+        if (!contextCurrent(plan.context)) throw new Error("帳號已改變，請重新預覽");
+        const selectedIds = new Set(), operations = [];
+        for (const [index, entry] of plan.entries.entries()) {
+          if (!entry.base) {
+            if (!document.querySelector('[data-import-new="' + index + '"]')?.checked) continue;
+            selectedIds.add(entry.record.id); operations.push(makeOperation("create", entry.record));
+          } else {
+            selectedIds.add(entry.record.id);
+            const fields = [...document.querySelectorAll('[data-import-index="' + index + '"]:checked')].map(input => input.dataset.field);
+            if (fields.length) operations.push(makeOperation("update", entry.record, entry.base, fields));
+          }
+        }
+        if ($("import-extras").checked) operations.push(...plan.extras);
+        const jobs = $("import-photos").checked ? plan.jobs.filter(job => selectedIds.has(job.recordId)) : [];
+        await mutateLocal(doc => {
+          keepRecovery(doc, "匯入前快照");
+          doc.operations.push(...operations);
+          for (const job of jobs) if (!doc.images.some(x => x.id === job.id && x.recordId === job.recordId)) doc.images.push(job);
+          // Preserve source metadata and pending deletions for recovery; never replay them silently.
+          doc.lastImportMetadata = { categories: plan.payload.categories || [], templates: plan.payload.templates || [],
+            pendingOperations: plan.payload.deviceRecovery?.operations || [] };
+          doc.verifiedAt = null;
+        });
+        state.importing = false; closeImportPreview(); renderAll();
+        showToast("已保留匯入前快照，選取內容已存本機等待上傳");
+        refreshSupabaseNow({ force: true });
+      } catch (error) { showToast(error.message || storageError(error)); }
+      finally { state.importing = false; $("import-confirm").disabled = false; }
+    }
+
+    function closeImportPreview() {
+      if (state.importing) return;
+      state.importPlan = null;
+      $("import-preview").classList.add("hidden"); $("import-preview").classList.remove("flex");
+    }
+
+
+
 
     async function applySyncCode() {
       const next = normalizeCode($("setting-sync-code").value);
@@ -2780,6 +2906,90 @@
       localStorage.setItem("custom_supabase_key", key);
       showToast("Supabase 設定已儲存，正在重新載入");
       setTimeout(() => location.reload(), 700);
+    }
+
+    function displayField(key, value) {
+      if (key === "is_settled") return value ? "已結清" : "未結清";
+      if (key === "account") return value === "rabbit" ? "🐰 起粑帳" : "🏠 生活帳";
+      if (key === "type") return value === "income" ? "收入" : "支出";
+      return value == null || value === "" ? "—" : String(value);
+    }
+
+    async function openSyncCheck() {
+      $("sync-check-content").textContent = "正在讀取待上傳內容…";
+      $("sync-check-modal").classList.remove("hidden"); $("sync-check-modal").classList.add("flex");
+      if (state.supabase.refreshPromise) await state.supabase.refreshPromise;
+      await reloadSupabaseRecords();
+      renderSyncCheck();
+    }
+
+    function renderSyncCheck() {
+      const seen = new Set();
+      const operations = getOutbox().filter(op => { if (seen.has(op.id)) return false; seen.add(op.id); return true; });
+      const content = operations.map(op => {
+        if (op.kind === "extra") return '<section class="rounded-xl border p-3"><p class="text-sm">分類／範本：' + escapeHtml(op.patch.name || op.patch.title) + ' · ' + escapeHtml(op.reason || "待上傳") + '</p><p class="mt-2 text-sm">若有差異，可取消此項後重新預覽匯入；不會覆蓋未確認的雲端更新。</p><button class="mt-3 rounded-lg border px-3 py-2" data-discard="' + escapeHtml(op.opId) + '">取消此項</button></section>';
+        const remote = state.local.records.find(r => r.id === op.id);
+        const desired = op.record ? recordValues(op.record) : {};
+        const candidate = op.legacy ? changedValues(remote ? recordValues(remote) : {}, desired) : op.patch;
+        const canResolve = ["review", "conflict", "error"].includes(op.status);
+        const fields = remote && op.kind !== "delete" ? Object.keys(candidate).map(key =>
+          '<label class="mt-3 block break-words text-sm"><input type="checkbox" data-diff-op="' + escapeHtml(op.opId) + '" data-field="' + key + '"> ' +
+          FIELD_LABELS[key] + '：雲端 ' + escapeHtml(displayField(key, recordValues(remote)[key])) + ' → 此裝置 ' + escapeHtml(displayField(key, candidate[key])) + '</label>').join("") : "";
+        return '<section class="rounded-2xl border border-zinc-300 p-4 dark:border-zinc-700"><h3 class="font-bold">' +
+          escapeHtml(op.record?.title || remote?.title || "刪除紀錄") + '</h3><p class="mt-1 text-sm text-amber-600">' +
+          escapeHtml(op.reason || "已存本機，等待上傳") + '</p>' + fields +
+          (!remote ? '<p class="mt-2 text-sm">雲端沒有此筆。為避免復活已刪除資料，請先備份，再按「＋」另建新紀錄。</p>' : "") +
+          (canResolve ? '<div class="mt-4 flex flex-wrap gap-2">' +
+            (remote ? '<button type="button" data-resolve="' + escapeHtml(op.opId) + '" class="rounded-xl bg-sky-500 px-3 py-3 text-sm font-bold text-white">' +
+              (op.kind === "delete" ? "確認刪除目前這筆" : "只採用勾選欄位") + '</button>' : "") +
+            '<button type="button" data-discard="' + escapeHtml(op.opId) + '" class="rounded-xl border border-zinc-300 px-3 py-3 text-sm">取消這一項變更</button></div>' : "") + '</section>';
+      });
+      for (const job of getImageOutbox()) {
+        content.push('<section class="rounded-xl border border-zinc-300 p-3 dark:border-zinc-700"><p class="text-sm">' +
+          escapeHtml(job.kind === "cleanup" ? "刪除後的雲端照片清理" : "收據：" + (state.records.find(r => r.id === job.recordId)?.title || job.recordId)) +
+          '</p><p class="mt-2 text-sm text-amber-600">' + escapeHtml(job.reason || "待上傳") + '</p>' +
+          (job.status === "review" && state.local.records.some(r => r.id === job.recordId) ? '<button type="button" data-receipt-retry="' + escapeHtml(job.id) + '" class="mt-3 rounded-lg border px-3 py-2 text-sm">確認上傳至這筆紀錄</button>' : "") + '</section>');
+      }
+      $("sync-check-content").innerHTML = content.join("") || '<p class="text-sm">此裝置沒有等待上傳的內容。雲端完整性請查看設定頁的最後核對時間。</p>';
+    }
+
+    async function resolveSyncIssue(opId, discard = false) {
+      if (state.resolving) return;
+      state.resolving = true;
+      try {
+        const operation = getOutbox().find(op => op.opId === opId);
+        if (!operation) { renderSyncCheck(); return; }
+        const fields = [...document.querySelectorAll("[data-diff-op]")].filter(input => input.dataset.diffOp === opId && input.checked).map(input => input.dataset.field);
+        if (!discard && operation.kind !== "delete" && !fields.length) throw new Error("請先勾選要採用的欄位");
+        const confirmed = await confirmAction(discard ? "只取消這一項變更？" : "只套用選取的差異？",
+          "會先在此裝置保留修復前快照，不會清除其他紀錄的待上傳內容。取消待上傳任務不會還原雲端已完成的修改。你也可以先下載 JSON 備份。");
+        if (!confirmed) return;
+        const remote = state.local.records.find(r => r.id === operation.id);
+        if (!discard && !remote) throw new Error("雲端無此筆，請備份後另建新紀錄");
+        await mutateLocal(doc => {
+          keepRecovery(doc, "逐筆差異確認前");
+          const index = doc.operations.findIndex(op => op.opId === opId);
+          if (index < 0) return;
+          if (discard) {
+            doc.operations.splice(index, 1);
+            if (!remote) for (const job of doc.images.filter(j => j.recordId === operation.id)) { job.status = "review"; job.reason = "所屬新增任務已取消，照片仍保留於本機備份"; }
+          } else {
+            const desired = applyValues(remote, operation.legacy ? recordValues(operation.record) : operation.patch);
+            doc.operations[index] = makeOperation(operation.kind === "delete" ? "delete" : "update", desired, remote, fields);
+          }
+          doc.verifiedAt = null;
+        });
+        renderAll(); renderSyncCheck();
+      } catch (error) { showToast(error.message || storageError(error)); }
+      finally { state.resolving = false; refreshSupabaseNow({ force: true }); }
+    }
+
+    async function retryLegacyReceipt(id) {
+      const job = getImageOutbox().find(item => item.id === id);
+      const record = job && state.local.records.find(r => r.id === job.recordId);
+      if (!record || !await confirmAction("上傳保留的收據？", "將上傳至「" + record.title + "」。")) return;
+      await mutateLocal(doc => { const saved = doc.images.find(item => item.id === id); if (saved) { saved.status = "pending"; saved.mimeType ||= "image/jpeg"; saved.reason = ""; } });
+      renderSyncCheck(); refreshSupabaseNow({ force: true });
     }
 
     function openSetupGuide() {
@@ -2930,8 +3140,17 @@
       });
       $("save-sync-code").addEventListener("click", applySyncCode);
       $("save-supabase").addEventListener("click", saveSupabaseSettings);
-      $("repair-use-device").addEventListener("click", repairUseDeviceData);
-      $("repair-use-cloud").addEventListener("click", repairUseCloudData);
+      $("sync-check").addEventListener("click", openSyncCheck);
+      $("close-sync-check").addEventListener("click", () => { $("sync-check-modal").classList.add("hidden"); $("sync-check-modal").classList.remove("flex"); });
+      $("sync-check-content").addEventListener("click", event => {
+        const resolve = event.target.closest("[data-resolve]"), discard = event.target.closest("[data-discard]"), receipt = event.target.closest("[data-receipt-retry]");
+        if (resolve) resolveSyncIssue(resolve.dataset.resolve);
+        if (discard) resolveSyncIssue(discard.dataset.discard, true);
+        if (receipt) retryLegacyReceipt(receipt.dataset.receiptRetry).catch(error => showToast(error.message));
+      });
+      $("import-confirm").addEventListener("click", confirmImportPreview);
+      $("import-cancel").addEventListener("click", closeImportPreview);
+      $("sync-retry").addEventListener("click", () => refreshSupabaseNow({ force: true }));
       $("open-supabase-docs").addEventListener("click", openSetupGuide);
       $("close-setup-guide").addEventListener("click", () => {
         $("setup-guide-modal").classList.add("hidden");
@@ -3034,14 +3253,28 @@
       });
     }
 
-    function init() {
+    async function init() {
       generateIcon();
-      loadCachedRecords();
-      state.repairSnapshot = state.records.map(record => ({ ...record }));
-      bindEvents();
-      renderAll();
-      setView("home");
-      connectSupabase();
+      try {
+        await loadCachedRecords();
+        bindEvents(); renderAll(); setView("home");
+        if (typeof BroadcastChannel !== "undefined") {
+          state.localBroadcast = new BroadcastChannel("double-rabbit-safe-sync");
+          state.localBroadcast.onmessage = async event => {
+            if (event.data.scope !== state.localScope) return;
+            const scope = state.localScope, doc = await readLocal(scope);
+            if (scope !== state.localScope || !doc) return;
+            state.local = doc; state.records = pendingMerged(doc.records).sort(sortRecords);
+            renderAll(); refreshSupabaseNow();
+          };
+        }
+        setInterval(() => { if (!document.hidden) refreshSupabaseNow(); }, 30000);
+        await connectSupabase();
+      } catch (error) {
+        console.error(error);
+        setSyncStatus("error", error.message || storageError(error));
+        showToast("啟動未完成：原有資料已保留，請勿清除瀏覽器資料");
+      }
     }
 
     init();
