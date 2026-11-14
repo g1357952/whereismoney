@@ -318,6 +318,12 @@
               </button>
             </section>
 
+            <button type="button" class="quick-nav app-card flex w-full items-center gap-3 rounded-2xl p-4 text-left" data-target="reconcile">
+              <i class="fa-solid fa-scale-balanced text-sky-500" aria-hidden="true"></i>
+              <span><span class="block text-sm font-black">銀行對帳</span><span class="block text-xs text-zinc-500 dark:text-zinc-400">比較兩帳餘額與待結清，不改帳目</span></span>
+              <i class="fa-solid fa-chevron-right ml-auto text-xs text-zinc-400" aria-hidden="true"></i>
+            </button>
+
             <section class="app-card min-w-0 overflow-hidden rounded-3xl p-4 md:p-5">
               <div class="mb-3 flex items-center justify-between">
                 <div class="min-w-0">
@@ -455,6 +461,33 @@
         </div>
       </section>
 
+      <section id="view-reconcile" class="view mx-auto max-w-2xl" data-view-section="reconcile">
+        <div class="mb-4 flex items-center justify-between gap-3">
+          <h2 class="text-xl font-black">銀行對帳</h2>
+          <button type="button" class="quick-nav shrink-0 text-sm font-bold text-sky-500" data-target="home">返回總覽</button>
+        </div>
+        <section class="app-card rounded-3xl p-4 md:p-6">
+          <p class="text-sm leading-6 text-zinc-600 dark:text-zinc-300">輸入同一時間看到的兩個銀行帳戶餘額。系統會扣掉截至今天的未結清代墊，再和 App 帳面比較；預先記在未來日期的收支不會納入對帳。這項操作不會補帳或轉帳。</p>
+          <form id="reconcile-form" class="mt-4 grid gap-3 sm:grid-cols-2">
+            <label class="block min-w-0 text-sm font-bold">🏠 生活帳銀行餘額
+              <input id="reconcile-living" inputmode="decimal" class="field mt-1" autocomplete="off" maxlength="20" placeholder="輸入銀行餘額" required>
+            </label>
+            <label class="block min-w-0 text-sm font-bold">🐰 起粑帳銀行餘額
+              <input id="reconcile-rabbit" inputmode="decimal" class="field mt-1" autocomplete="off" maxlength="20" placeholder="輸入銀行餘額" required>
+            </label>
+            <button id="reconcile-check" type="submit" class="rounded-xl bg-sky-500 px-4 py-3 text-sm font-black text-white sm:col-span-2">比較兩帳</button>
+          </form>
+          <div id="reconcile-result" class="mt-4 space-y-3" aria-live="polite"></div>
+          <button id="reconcile-save" type="button" class="mt-4 hidden w-full rounded-xl border border-sky-300 px-4 py-3 text-sm font-black text-sky-600 disabled:opacity-50 dark:border-sky-700 dark:text-sky-400">儲存已對平紀錄</button>
+          <p id="reconcile-status" class="mt-2 text-xs leading-5 text-zinc-500 dark:text-zinc-400" aria-live="polite"></p>
+        </section>
+        <section class="app-card mt-4 rounded-3xl p-4 md:p-6">
+          <h3 class="font-black">最近對帳紀錄</h3>
+          <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">只保存在目前帳號的這台裝置，不會同步或寫入收支。</p>
+          <div id="reconcile-history" class="mt-3 space-y-2"></div>
+        </section>
+      </section>
+
       <section id="view-settings" class="view" data-view-section="settings">
         <div class="mb-5">
           <h2 class="text-xl font-black">帳本設定</h2>
@@ -566,7 +599,8 @@
               </div>
             </div>
             <div class="grid gap-3 sm:grid-cols-2">
-              <button id="export-backup" class="rounded-xl border border-zinc-200 px-4 py-3 text-sm font-black dark:border-zinc-700"><i class="fa-solid fa-download mr-2"></i>下載 JSON 備份</button>
+              <button id="export-backup" class="rounded-xl border border-zinc-200 px-4 py-3 text-sm font-black dark:border-zinc-700"><i class="fa-solid fa-download mr-2"></i>完整備份（含照片）</button>
+              <button id="export-lite-backup" class="rounded-xl border border-zinc-200 px-4 py-3 text-sm font-black dark:border-zinc-700"><i class="fa-solid fa-file-arrow-down mr-2"></i>輕量備份（不含照片）</button>
               <label class="cursor-pointer rounded-xl border border-zinc-200 px-4 py-3 text-center text-sm font-black dark:border-zinc-700">
                 <i class="fa-solid fa-upload mr-2"></i>預覽並匯入 JSON 備份
                 <input id="import-backup" type="file" accept=".json,application/json" class="hidden">
@@ -690,6 +724,10 @@
       </div>
 
       <div id="detail-content" class="mt-5 divide-y divide-zinc-100 rounded-2xl border border-zinc-200 px-4 dark:divide-zinc-800 dark:border-zinc-700"></div>
+      <details id="detail-settlement-history" class="mt-4 rounded-2xl border border-zinc-200 px-4 py-3 dark:border-zinc-700">
+        <summary class="cursor-pointer text-sm font-black">近期結清履歷</summary>
+        <div id="settlement-history-items" class="mt-2 space-y-2 text-xs text-zinc-500 dark:text-zinc-400" aria-live="polite"></div>
+      </details>
 
       <button id="detail-photos" class="mt-4 hidden w-full items-center justify-center gap-2 rounded-2xl border border-zinc-200 px-4 py-3 text-sm font-black dark:border-zinc-700">
         <i class="fa-solid fa-image"></i><span id="detail-photo-label">查看收據照片</span>
@@ -698,7 +736,7 @@
       <div class="mt-5 grid grid-cols-3 gap-2">
         <button id="detail-settled" class="flex min-h-16 flex-col items-center justify-center gap-1 rounded-2xl bg-amber-50 px-2 py-3 text-xs font-black text-amber-600 dark:bg-amber-950/30 dark:text-amber-400">
           <i id="detail-settled-icon" class="fa-regular fa-square text-base"></i>
-          <span id="detail-settled-label">尚未結清</span>
+          <span id="detail-settled-label">確認已還款</span>
         </button>
         <button id="detail-edit" class="flex min-h-16 flex-col items-center justify-center gap-1 rounded-2xl bg-zinc-100 px-2 py-3 text-xs font-black text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
           <i class="fa-solid fa-pen text-base"></i><span>編輯</span>
@@ -829,6 +867,10 @@
     <div class="w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl dark:bg-zinc-900">
       <h2 id="confirm-title" class="text-lg font-black">確認操作</h2>
       <p id="confirm-message" class="mt-2 text-sm leading-6 text-zinc-500 dark:text-zinc-400"></p>
+      <label id="confirm-date-field" class="mt-3 hidden text-sm font-bold">實際還款日期
+        <input id="confirm-date" type="date" class="field mt-1">
+        <span id="confirm-date-error" class="mt-1 block text-xs text-rose-500" aria-live="polite"></span>
+      </label>
       <div class="mt-5 grid grid-cols-2 gap-3">
         <button id="confirm-cancel" class="rounded-xl bg-zinc-100 py-3 text-sm font-black dark:bg-zinc-800">取消</button>
         <button id="confirm-ok" class="rounded-xl bg-rose-500 py-3 text-sm font-black text-white">確認</button>
@@ -866,7 +908,7 @@
     const DEFAULT_SUPABASE_URL = "https://vtssfibzytimziimvqjk.supabase.co";
     const DEFAULT_SUPABASE_KEY = "sb_publishable_7tQeQ9zXiTUq5wwvddSSkA_v9ZGuol1";
     const PRODUCTION_URL = "https://g1357952.github.io/whereismoney/";
-    const APP_VERSION = "2026.11.14-both-unsettled";
+    const APP_VERSION = "2026.11.14-reconcile";
     const SYNC_PROTOCOL = 2;
     const APP_ICON_DATA_URL = "data:image/png;base64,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";
     const CURRENCY = new Intl.NumberFormat("zh-TW", {
@@ -1173,6 +1215,8 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
     async function queueOperation(operation, images = []) {
       if (!state.supabase.householdId) throw new Error("請先登入並加入共同帳本；完成後即可離線記帳");
       await mutateLocal(doc => {
+        if (operation.settlement && doc.operations.some(op => op.kind !== "extra" && op.id === operation.id))
+          throw new Error("這筆有變更待同步，請先完成同步再確認還款。");
         if (operation.kind === "create" || operation.kind === "delete" || Object.keys(operation.patch).length) doc.operations.push(operation);
         doc.images.push(...images); doc.verifiedAt = null;
       });
@@ -1414,6 +1458,16 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
     }
 
     async function syncSetOperation(operation, context) {
+      if (operation.settlement) {
+        const { data, error } = await context.client.rpc("ledger_apply_settlement", {
+          p_household_id: context.householdId, p_operation_id: operation.opId,
+          p_record_id: operation.id, p_settled: operation.patch.is_settled,
+          p_base: operation.base, p_paid_on: operation.settlement.paidOn
+        });
+        if (error) throw error;
+        if (!data || !["applied", "conflict", "missing", "deleted"].includes(data.status)) throw new Error("雲端未確認結清操作");
+        return data;
+      }
       if (operation.kind === "extra") {
         const response = await context.client.rpc("ledger_apply_extra", { p_household_id: context.householdId, p_entity: operation.entity,
           p_id: operation.extraId, p_value: operation.patch, p_base: operation.base });
@@ -1498,6 +1552,7 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
       }
       state.authUserId = nextUser; state.authEpoch++;
       state.supabase.session = session;
+      clearReconciliation(true);
       state.supabase.protocolReady = false;
       stopRealtime();
       if (!session) {
@@ -1801,6 +1856,121 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
       return state.filter.settled === "unsettled";
     }
 
+    function parseBankAmount(value) {
+      const text = String(value ?? "").trim();
+      if (!/^-?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(text)) throw new Error("請輸入兩帳金額，最多兩位小數（0 元也請填 0）。");
+      const cents = Math.round(Number(text.replaceAll(",", "")) * 100);
+      if (!Number.isSafeInteger(cents) || Math.abs(cents) > 999999999999) throw new Error("銀行餘額超過可核對範圍。");
+      return cents || 0;
+    }
+
+    function reconciliationAmounts(records, bank, asOf) {
+      const result = {};
+      for (const account of ["living", "rabbit"]) {
+        let book = 0, pending = 0;
+        for (const record of records) {
+          if (record.account !== account || record.date > asOf) continue;
+          const cents = Math.round(record.amount * 100);
+          book += record.type === "income" ? cents : -cents;
+          if (record.type === "expense" && !record.isSettled) pending += cents;
+        }
+        const available = bank[account] - pending, difference = available - book;
+        if (![book, pending, available, difference].every(Number.isSafeInteger)) throw new Error("帳面金額超過可核對範圍。");
+        result[account] = { bank: bank[account], pending, available, book, difference };
+      }
+      return result;
+    }
+
+    function reconcileCurrency(cents) {
+      return "NT$" + (cents / 100).toLocaleString("zh-TW", { maximumFractionDigits: 2 });
+    }
+
+    function clearReconciliation(clearInputs = false) {
+      state.reconciliation = null;
+      if (clearInputs) for (const account of ["living", "rabbit"]) $(`reconcile-${account}`).value = "";
+      $("reconcile-status").textContent = "";
+      if (state.view === "reconcile") renderReconciliation();
+    }
+
+    function reconciliationCard(account, totals) {
+      const label = account === "living" ? "🏠 生活帳" : "🐰 起粑帳";
+      const difference = totals.difference;
+      return `<section class="min-w-0 rounded-2xl border border-zinc-200 p-3 dark:border-zinc-700">
+        <h4 class="mb-2 text-sm font-black">${label}</h4>
+        ${[["銀行餘額", totals.bank], ["未結清（已列入 App 支出）", totals.pending], ["銀行推算可用", totals.available], ["App 帳面（截至今天）", totals.book], ["差額（銀行推算 − 帳面）", difference]].map(([name, amount]) =>
+          `<div class="flex justify-between gap-2 py-1 text-xs"><span>${name}</span><strong class="text-right">${name.startsWith("差額") && amount > 0 ? "+" : ""}${reconcileCurrency(amount)}</strong></div>`).join("")}
+        </section>`;
+    }
+
+    function renderReconciliation() {
+      const check = state.reconciliation;
+      const userId = state.supabase.session?.user?.id;
+      const snapshots = userId ? (state.local?.reconciliations || []).filter(item => item.userId === userId) : [];
+      $("reconcile-history").innerHTML = snapshots.map(item => `<details class="rounded-2xl border border-zinc-200 p-3 dark:border-zinc-700">
+        <summary class="cursor-pointer text-sm font-bold">${escapeHtml(new Date(item.at).toLocaleString("zh-TW"))}・兩帳已對平</summary>
+        <div class="mt-2 grid gap-2 sm:grid-cols-2">${["living", "rabbit"].map(account => reconciliationCard(account, item.accounts[account])).join("")}</div>
+      </details>`).join("") || '<p class="text-xs text-zinc-500">這台裝置尚無對帳紀錄。</p>';
+      const canCompare = check && contextCurrent(check.context);
+      let unchanged = false;
+      try {
+        unchanged = canCompare && check.asOf === today()
+          && JSON.stringify(check.accounts) === JSON.stringify(reconciliationAmounts(state.records, check.bank, check.asOf));
+      } catch { /* Keep the previous result visible but require a fresh comparison. */ }
+      const matched = unchanged && ["living", "rabbit"].every(key => check.accounts[key].difference === 0);
+      $("reconcile-save").classList.toggle("hidden", !matched || check?.saved);
+      $("reconcile-save").disabled = !!state.savingReconciliation || !matched || !userId || !state.local?.verifiedAt || getOutbox().length > 0;
+      if (!canCompare) { $("reconcile-result").innerHTML = ""; return; }
+      const left = check.accounts.living.difference, right = check.accounts.rabbit.difference;
+      const hint = !unchanged ? "帳目或日期已變更，請重新比較。" : matched
+        ? (check.saved ? "已儲存這次對帳。" : "兩帳都已對平。")
+        : left && left === -right ? "兩帳差額剛好互抵。可優先核對帳本歸屬或銀行內轉；這不是自動判定。"
+          : "有差額尚待核對。App 不會自行更改紀錄。";
+      $("reconcile-result").innerHTML = `<p class="text-xs font-bold">${escapeHtml(check.asOf)}・${hint}</p>
+        <div class="grid gap-2 sm:grid-cols-2">${["living", "rabbit"].map(key => reconciliationCard(key, check.accounts[key])).join("")}</div>`;
+      if (matched && !check.saved) $("reconcile-status").textContent = check.saveError
+        || ($("reconcile-save").disabled && !state.savingReconciliation
+          ? "請登入並完成帳目同步後再儲存。" : "只儲存核對結果，不會變更帳目。");
+    }
+
+    function compareReconciliation(event) {
+      event.preventDefault();
+      clearReconciliation();
+      try {
+        const bank = Object.fromEntries(["living", "rabbit"].map(account => [account, parseBankAmount($(`reconcile-${account}`).value)]));
+        const asOf = today(), context = syncContext();
+        state.reconciliation = { bank, asOf, context, accounts: reconciliationAmounts(state.records, bank, asOf) };
+        renderReconciliation();
+      } catch (error) { $("reconcile-status").textContent = error.message; }
+    }
+
+    async function saveReconciliation() {
+      const check = state.reconciliation;
+      if (!check || check.saved || state.savingReconciliation) return;
+      const context = check.context;
+      state.savingReconciliation = true;
+      check.saveError = "";
+      try {
+        if (!contextCurrent(context) || !context.userId || !context.householdId || today() !== check.asOf) throw new Error("登入或日期已變更，請重新比較。");
+        if (check.accounts.living.difference || check.accounts.rabbit.difference) throw new Error("兩帳尚未對平，未儲存核對結果。");
+        if (!await reloadSupabaseRecords()) throw new Error("未能核對最新雲端帳目，沒有儲存這次對帳。");
+        await mutateLocal(doc => {
+          if (!contextCurrent(context) || state.reconciliation !== check || today() !== check.asOf || !doc.verifiedAt || doc.operations.length) throw new Error("帳目或登入狀態已變更，請同步後重新比較。");
+          const current = reconciliationAmounts(doc.records, check.bank, check.asOf);
+          if (JSON.stringify(current) !== JSON.stringify(check.accounts) || current.living.difference || current.rabbit.difference)
+            throw new Error("帳目已有變更或尚未對平，未儲存核對結果。");
+          const own = (doc.reconciliations || []).filter(item => item.userId === context.userId);
+          const other = (doc.reconciliations || []).filter(item => item.userId !== context.userId);
+          doc.reconciliations = [...other, { userId: context.userId, at: new Date().toISOString(), asOf: check.asOf, accounts: current }, ...own.slice(0, 19)];
+        }, context.scope);
+        check.saved = true;
+        if (contextCurrent(context)) $("reconcile-status").textContent = "已保存在這台裝置。";
+      } catch (error) {
+        check.saveError = error.message;
+        if (contextCurrent(context)) $("reconcile-status").textContent = check.saveError;
+      }
+      finally { state.savingReconciliation = false; if (state.view === "reconcile") renderReconciliation(); }
+    }
+
     function balanceBeforeMonth(account, month = state.month) {
       const previousRecords = recordsForAccount(account).filter(record => record.date.slice(0, 7) < month);
       const totals = summary(previousRecords);
@@ -1844,6 +2014,7 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
       renderRecords();
       renderSettings();
       if (state.view === "charts") renderCharts();
+      if (state.view === "reconcile") renderReconciliation();
     }
 
     function renderAccountTabs() {
@@ -1938,7 +2109,7 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
     }
 
     function renderFilterPayerOptions() {
-      const payers = [state.user, state.partner, "共同分攤"];
+      const payers = [...new Set([state.user, state.partner, "共同分攤", ...recordsForAccount().map(record => record.payer)])].filter(Boolean);
       if (state.filter.payer !== "all" && !payers.includes(state.filter.payer)) {
         state.filter.payer = "all";
       }
@@ -2258,7 +2429,7 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
       const leavingCharts = state.view === "charts" && view !== "charts";
       if (leavingCharts) resetAnalysisMonth();
       state.view = view;
-      $("account-switcher").classList.toggle("hidden", view === "home" || view === "settings");
+      $("account-switcher").classList.toggle("hidden", !["records", "charts"].includes(view));
       document.querySelectorAll(".view").forEach(section => section.classList.toggle("active", section.dataset.viewSection === view));
       document.querySelectorAll(".nav-button").forEach(button => {
         const active = button.dataset.view === view;
@@ -2270,6 +2441,7 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
       });
       if (view === "records") renderRecords();
       if (view === "charts") requestAnimationFrame(renderCharts);
+      if (view === "reconcile") renderReconciliation();
       scrollTo({ top: 0, behavior: "smooth" });
     }
 
@@ -2315,14 +2487,14 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
       $("record-pay-method").value = normalized?.payMethod || "電子支付";
       $("record-channel").value = normalized?.channel || "";
       $("record-note").value = normalized?.note || "";
-      $("record-settled").checked = normalized ? !normalized.isSettled : true;
+      $("record-settled").checked = !normalized || copy || normalized.type === "income" || normalized.payer === "共同分攤" || !normalized.isSettled;
       state.pendingImageFiles = [];
       $("record-images").value = "";
       const existingImages = (normalized?.images?.length || 0) + (normalized?.imagePaths?.length || 0);
       $("record-image-summary").textContent = existingImages ? `已保存 ${existingImages} 張圖片，可再新增` : "尚未選擇圖片";
       $("record-modal-kicker").textContent = normalized && !copy ? "編輯紀錄" : copy ? "複製紀錄" : "新增紀錄";
       $("record-modal-title").textContent = normalized && !copy ? normalized.title : "記下一筆收支";
-      updateFormControls(normalized);
+      updateFormControls(normalized || { payer: state.user });
       $("record-modal").classList.remove("hidden");
       $("record-modal").classList.add("flex");
       setTimeout(() => $("record-title").focus(), 120);
@@ -2334,6 +2506,8 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
     }
 
     function updateFormControls(existing = null) {
+      const selectedPayer = (existing ? existing.payer : $("record-payer").value) || state.user;
+      const selectedCategory = existing ? existing.category : $("record-category").value;
       $("record-modal").dataset.formAccount = state.formAccount;
       document.querySelectorAll(".form-account").forEach(button => {
         const active = button.dataset.value === state.formAccount;
@@ -2356,18 +2530,19 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
         .forEach(record => known.add(record.category));
       const categories = [...known];
       $("record-category").innerHTML = categories.map(category => `<option value="${escapeHtml(category)}">${escapeHtml(category)}</option>`).join("");
-      if (existing?.category && categories.includes(existing.category)) $("record-category").value = existing.category;
-      const payers = [state.user, state.partner, "共同分攤"];
-      $("record-payer").innerHTML = payers.map(payer => `<option value="${escapeHtml(payer)}">${escapeHtml(payer)}</option>`).join("");
-      $("record-payer").value = existing?.payer && payers.includes(existing.payer) ? existing.payer : state.user;
+      if (selectedCategory && categories.includes(selectedCategory)) $("record-category").value = selectedCategory;
+      const knownPayers = [state.user, state.partner, "共同分攤"];
+      const payers = [...new Set([...knownPayers, state.formBase?.payer, selectedPayer])].filter(Boolean);
+      $("record-payer").innerHTML = payers.map(payer => `<option value="${escapeHtml(payer)}">${escapeHtml(payer)}${knownPayers.includes(payer) ? "" : "（原紀錄）"}</option>`).join("");
+      $("record-payer").value = selectedPayer;
       updateSettlementField();
     }
 
     function updateSettlementField() {
       const isSharedWallet = $("record-payer").value === "共同分攤";
-      const showSettlement = state.formType === "expense" && !isSharedWallet;
+      const preserveStatus = state.formBase?.type === "expense" && state.formBase.payer !== "共同分攤";
+      const showSettlement = state.formType === "expense" && !isSharedWallet && !preserveStatus;
       $("settled-field").classList.toggle("hidden", !showSettlement);
-      if (!showSettlement) $("record-settled").checked = false;
     }
 
     async function saveRecordFromForm(event) {
@@ -2377,12 +2552,14 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
       if (!context.householdId) { showToast("請先登入並加入共同帳本"); return; }
       const existingId = $("record-id").value;
       const previous = state.formBase;
+      const preserveStatus = previous?.type === "expense" && previous.payer !== "共同分攤";
       const raw = { id: existingId || makeId(), account: state.formAccount, type: state.formType,
         title: $("record-title").value.trim(), amount: Number($("record-amount").value), date: $("record-date").value,
         category: $("record-category").value, payer: $("record-payer").value, payMethod: $("record-pay-method").value,
         channel: state.formAccount === "rabbit" && state.formType === "expense" ? $("record-channel").value.trim() : "",
         note: $("record-note").value.trim(),
-        isSettled: state.formType === "income" || $("record-payer").value === "共同分攤" ? true : !$("record-settled").checked,
+        isSettled: state.formType === "income" || $("record-payer").value === "共同分攤"
+          ? true : preserveStatus ? previous.isSettled : !$("record-settled").checked,
         images: previous?.images || [], imagePaths: previous?.imagePaths || [], revision: previous?.revision || "0",
         createdBy: previous?.createdBy, createdByLabel: previous?.createdByLabel || state.user,
         createdAt: previous?.createdAt || Date.now(), updatedAt: Date.now() };
@@ -2447,12 +2624,15 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
       $("detail-settled-icon").className = canSettle && record.isSettled
         ? "fa-solid fa-square-check text-base"
         : "fa-regular fa-square text-base";
-      $("detail-settled-label").textContent = canSettle ? (record.isSettled ? "已結清" : "尚未結清") : "無需結清";
+      $("detail-settled-label").textContent = canSettle ? (record.isSettled ? "撤銷結清" : "確認已還款") : "無需結清";
     }
 
     function openRecordDetails(record) {
       state.detailRecordId = record.id;
       renderRecordDetail(record);
+      $("detail-settlement-history").open = false;
+      $("detail-settlement-history").classList.toggle("hidden", record.type !== "expense");
+      $("settlement-history-items").textContent = "展開後查詢雲端履歷。";
       $("record-detail-modal").classList.remove("hidden");
       $("record-detail-modal").classList.add("flex");
     }
@@ -2471,15 +2651,60 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
       if (state.changingSettlement) return;
       const record = currentDetailRecord();
       if (!record || record.type !== "expense" || record.payer === "共同分攤") return;
+      if (getOutbox().some(op => op.kind !== "extra" && op.id === record.id)) {
+        showToast("這筆有變更待同步，請先完成同步再確認還款。"); return;
+      }
       state.changingSettlement = true;
       try {
+        const context = syncContext();
+        const settling = !record.isSettled;
+        const answer = settling
+          ? await confirmAction("確認已還款？", "請填實際還款日期。這只更新待結清，不會新增支出或轉帳。", { paidOn: true, min: record.date })
+          : await confirmAction("撤銷結清？", "這筆會回到待結清；不會取消銀行轉帳或變更原本的支出。");
+        if (!answer) return;
+        const current = currentDetailRecord();
+        if (!contextCurrent(context) || !current || current.id !== record.id || current.revision !== record.revision
+          || JSON.stringify(recordValues(current)) !== JSON.stringify(recordValues(record))) throw new Error("紀錄已有變更，請重新開啟後確認。");
         const updated = { ...record, isSettled: !record.isSettled, updatedAt: Date.now() };
-        await queueOperation(makeOperation("update", updated, structuredClone(record), ["is_settled"]));
-        renderRecordDetail(updated);
+        const operation = makeOperation("update", updated, structuredClone(record), ["is_settled"]);
+        operation.settlement = { paidOn: settling ? answer : null };
+        await queueOperation(operation);
+        if (contextCurrent(context) && state.detailRecordId === record.id) {
+          renderRecordDetail(updated);
+          if ($("detail-settlement-history").open) loadSettlementHistory();
+        }
         showToast("結清變更已存本機，等待雲端確認");
-        refreshSupabaseNow({ force: true });
+        refreshSupabaseNow({ force: true }).then(() => {
+          if (contextCurrent(context) && state.detailRecordId === record.id && $("detail-settlement-history").open) loadSettlementHistory();
+        });
       } catch (error) { showToast(error.message || storageError(error)); }
       finally { state.changingSettlement = false; }
+    }
+
+    async function loadSettlementHistory() {
+      const record = currentDetailRecord();
+      if (!record || !$("detail-settlement-history").open) return;
+      const context = syncContext();
+      const request = (state.settlementHistoryRequest || 0) + 1;
+      state.settlementHistoryRequest = request;
+      const host = $("settlement-history-items");
+      host.textContent = "正在讀取結清履歷…";
+      const ownPending = getOutbox().filter(op => op.id === record.id && op.settlement);
+      const pending = ownPending.length ? '<p>此裝置有尚未由雲端確認的結清變更。</p>' : "";
+      try {
+        if (!context.client || !context.userId || !navigator.onLine) throw new Error("請登入並連線以查看雲端履歷。");
+        const { data, error } = await context.client.rpc("ledger_read_settlements", { p_household_id: context.householdId, p_record_id: record.id });
+        if (error) throw error;
+        if (!contextCurrent(context) || state.detailRecordId !== record.id || request !== state.settlementHistoryRequest) return;
+        host.innerHTML = pending + (data?.length ? data.map(item => `<p class="border-t border-zinc-200 pt-2 dark:border-zinc-800">
+          <strong>${item.is_settled ? (item.paid_on ? "確認已還款" : "標為已結清") : "撤銷結清"}</strong>・${escapeHtml(item.actor_label)}<br>
+          操作時間：${escapeHtml(new Date(item.recorded_at).toLocaleString("zh-TW"))}
+          ${item.is_settled ? "<br>實際還款日：" + escapeHtml(item.paid_on || "未記錄") : ""}</p>`).join("")
+          : '<p>沒有可回查的變更。舊紀錄的操作時間和還款日期未補填。</p>');
+      } catch (error) {
+        if (contextCurrent(context) && state.detailRecordId === record.id && request === state.settlementHistoryRequest)
+          host.innerHTML = pending + "<p>" + escapeHtml(error.code === "PGRST202" ? "雲端尚未啟用結清履歷。" : supabaseErrorText(error)) + "</p>";
+      }
     }
 
     async function deleteRecord(record) {
@@ -2620,15 +2845,29 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
     }
 
 
-    function confirmAction(title, message) {
+    function confirmAction(title, message, { paidOn = false, min = "" } = {}) {
+      if (confirmResolver) return Promise.resolve(false);
       $("confirm-title").textContent = title;
       $("confirm-message").textContent = message;
+      $("confirm-date-field").classList.toggle("hidden", !paidOn);
+      $("confirm-date").value = "";
+      $("confirm-date").min = min;
+      $("confirm-date").max = today();
+      $("confirm-date-error").textContent = "";
       $("confirm-modal").classList.remove("hidden");
       $("confirm-modal").classList.add("flex");
       return new Promise(resolve => confirmResolver = resolve);
     }
 
     function closeConfirm(value) {
+      if (value && !$("confirm-date-field").classList.contains("hidden")) {
+        const input = $("confirm-date");
+        if (!validLedgerDate(input.value) || input.value < input.min || input.value > input.max) {
+          $("confirm-date-error").textContent = "請填介於支出日期與今天之間的實際還款日。";
+          return;
+        }
+        value = input.value;
+      }
       $("confirm-modal").classList.add("hidden");
       $("confirm-modal").classList.remove("flex");
       confirmResolver?.(value);
@@ -2687,6 +2926,10 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
       $("insight-modal").classList.add("flex");
     }
 
+    function validLedgerDate(date) {
+      return /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date)) && new Date(date + "T00:00:00Z").toISOString().slice(0, 10) === date;
+    }
+
     function validateRecord(raw) {
       if (!raw || typeof raw !== "object") throw new Error("備份含有無效紀錄");
       if (raw.id != null && (typeof raw.id !== "string" || !raw.id.length || raw.id.length > 128 || /[\u0000-\u001f"'<>]/.test(raw.id))) throw new Error("紀錄編號格式不正確");
@@ -2694,7 +2937,7 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
       const amount = Number(raw.amount);
       if (!Number.isFinite(amount) || amount <= 0 || amount > 9999999999.99 || Math.abs(amount * 100 - Math.round(amount * 100)) > 0.0001) throw new Error("金額須大於零，最多兩位小數");
       const date = String(raw.date || "");
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date)) || new Date(date + "T00:00:00Z").toISOString().slice(0, 10) !== date) throw new Error("日期格式不正確");
+      if (!validLedgerDate(date)) throw new Error("日期格式不正確");
       if (!String(raw.title || raw.name || "").trim() || String(raw.title || raw.name || "").length > 100) throw new Error("品項名稱須為 1～100 個字");
       if (raw.isSettled != null && typeof raw.isSettled !== "boolean") throw new Error("結清狀態格式不正確");
     }
@@ -2737,9 +2980,43 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
       throw new Error("帳本持續更新，請稍後重試備份");
     }
 
+    function lightBackupRecord(record) {
+      const { images, imagePaths, bookId, ...values } = record;
+      return values;
+    }
+
+    async function exportLightBackup() {
+      if (state.backupBusy || !state.localDB) return;
+      state.backupBusy = true;
+      $("export-lite-backup").disabled = $("export-backup").disabled = true;
+      const context = syncContext();
+      try {
+        $("backup-status").textContent = "正在準備不含照片的帳目備份…";
+        const capture = () => captureBackup(context);
+        const { local, snapshot, cloudError } = navigator.locks?.request
+          ? await navigator.locks.request("double-rabbit-sync-" + context.scope, capture) : await capture();
+        if (!contextCurrent(context)) throw new Error("帳號已改變，請重新備份");
+        const records = pendingMerged(snapshot?.records || local.records, local.operations).map(lightBackupRecord);
+        const payload = {
+          format: "double-rabbit-ledger", version: 4, appVersion: APP_VERSION, exportedAt: new Date().toISOString(),
+          householdId: context.householdId, records, categories: (snapshot?.extras || local.extras).categories,
+          templates: (snapshot?.extras || local.extras).templates, attachments: [],
+          manifest: { backupKind: "records-only", complete: false, photosIncluded: false,
+            cloudVerified: Boolean(snapshot), cloudError, recordCount: records.length,
+            pendingOperations: local.operations.length, omittedPhotoJobs: local.images.length }
+        };
+        downloadJson(payload, "雙兔生活記帳_" + today() + (snapshot ? "_輕量無照片" : "_本機輕量無照片") + ".json");
+        $("backup-status").textContent = `已下載輕量備份：${records.length} 筆，不含照片、結清履歷、對帳紀錄或待上傳佇列。` +
+          (snapshot ? "" : " 本次僅包含這台裝置現有的資料。") +
+          (local.operations.length ? ` 有 ${local.operations.length} 項尚未同步；帳目為當下顯示結果，不會重播待上傳操作。` : "");
+      } catch (error) {
+        if (contextCurrent(context)) $("backup-status").textContent = error.message || "輕量備份失敗";
+      } finally { state.backupBusy = false; $("export-lite-backup").disabled = $("export-backup").disabled = false; }
+    }
+
     async function exportBackup() {
       if (state.backupBusy || !state.localDB) return;
-      state.backupBusy = true; $("export-backup").disabled = true;
+      state.backupBusy = true; $("export-lite-backup").disabled = $("export-backup").disabled = true;
       const context = syncContext();
       try {
         $("backup-status").textContent = "正在核對帳目與收據，請保留此頁面…";
@@ -2781,10 +3058,10 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
         downloadJson(payload, "雙兔生活記帳_" + today() + (complete ? "_已核對" : "_部分備份") + ".json");
         $("backup-status").textContent = "已產生備份：帳目 " + records.length + " 筆、照片 " + attachments.length + "/" + expected + " 張。" +
           (complete ? "已完整讀取雲端，另保留本機待上傳內容。" : "這是部分備份：" + (cloudError || "有照片下載失敗") + "，請重新備份。");
-        $("export-backup").textContent = complete ? "下載 JSON 備份" : "重新嘗試完整備份";
+        $("export-backup").textContent = complete ? "完整備份（含照片）" : "重新嘗試完整備份";
         showToast(complete ? "備份已產生，請確認檔案已存到裝置" : "部分備份已產生，仍有內容尚未備齊");
       } catch (error) { $("backup-status").textContent = error.message || "備份失敗，請重試"; showToast($("backup-status").textContent); }
-      finally { state.backupBusy = false; $("export-backup").disabled = false; }
+      finally { state.backupBusy = false; $("export-lite-backup").disabled = $("export-backup").disabled = false; }
     }
 
     async function receiptJobFromData(recordId, dataUrl) {
@@ -2858,7 +3135,10 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
       $("import-extra-diff").textContent = plan.extras.map(op => (op.entity === "categories" ? "分類：" : "範本：") + (op.patch.name || op.patch.title) + " · " + JSON.stringify(op.base) + " → " + JSON.stringify(op.patch)).join("\n");
       const ids = new Set(plan.entries.map(entry => entry.record.id));
       const orphans = (plan.payload.attachments || []).filter(item => !ids.has(item.recordId)).length;
-      $("import-warning").textContent = (plan.payload.manifest?.complete === false ? "這份檔案標示為部分備份；缺少的照片無法由此檔還原。" : "") + (orphans ? "另有 " + orphans + " 張照片沒有對應帳目，仍保留於原備份，這次不直接匯入。" : "");
+      const backupWarning = plan.payload.manifest?.backupKind === "records-only"
+        ? "這是輕量備份，不含照片；匯入不會刪除原有照片。"
+        : plan.payload.manifest?.complete === false ? "這份檔案標示為部分備份；缺少的照片無法由此檔還原。" : "";
+      $("import-warning").textContent = backupWarning + (orphans ? "另有 " + orphans + " 張照片沒有對應帳目，仍保留於原備份，這次不直接匯入。" : "");
       $("import-preview").classList.remove("hidden"); $("import-preview").classList.add("flex");
     }
 
@@ -2971,15 +3251,15 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
         const desired = op.record ? recordValues(op.record) : {};
         const candidate = op.legacy ? changedValues(remote ? recordValues(remote) : {}, desired) : op.patch;
         const canResolve = ["review", "conflict", "error"].includes(op.status);
-        const fields = remote && op.kind !== "delete" ? Object.keys(candidate).map(key =>
+        const fields = remote && op.kind !== "delete" && !op.settlement ? Object.keys(candidate).map(key =>
           '<label class="mt-3 block break-words text-sm"><input type="checkbox" data-diff-op="' + escapeHtml(op.opId) + '" data-field="' + key + '"> ' +
           FIELD_LABELS[key] + '：雲端 ' + escapeHtml(displayField(key, recordValues(remote)[key])) + ' → 此裝置 ' + escapeHtml(displayField(key, candidate[key])) + '</label>').join("") : "";
         return '<section class="rounded-2xl border border-zinc-300 p-4 dark:border-zinc-700"><h3 class="font-bold">' +
           escapeHtml(op.record?.title || remote?.title || "刪除紀錄") + '</h3><p class="mt-1 text-sm text-amber-600">' +
           escapeHtml(op.reason || "已存本機，等待上傳") + '</p>' + fields +
           (!remote ? '<p class="mt-2 text-sm">雲端沒有此筆。為避免復活已刪除資料，請先備份，再按「＋」另建新紀錄。</p>' : "") +
-          (canResolve ? '<div class="mt-4 flex flex-wrap gap-2">' +
-            (remote ? '<button type="button" data-resolve="' + escapeHtml(op.opId) + '" class="rounded-xl bg-sky-500 px-3 py-3 text-sm font-bold text-white">' +
+          (canResolve ? (op.settlement ? '<p class="mt-2 text-sm">請取消這項待上傳變更，再開啟雲端紀錄核對與重新確認還款。</p>' : '') + '<div class="mt-4 flex flex-wrap gap-2">' +
+            (remote && !op.settlement ? '<button type="button" data-resolve="' + escapeHtml(op.opId) + '" class="rounded-xl bg-sky-500 px-3 py-3 text-sm font-bold text-white">' +
               (op.kind === "delete" ? "確認刪除目前這筆" : "只採用勾選欄位") + '</button>' : "") +
             '<button type="button" data-discard="' + escapeHtml(op.opId) + '" class="rounded-xl border border-zinc-300 px-3 py-3 text-sm">取消這一項變更</button></div>' : "") + '</section>';
       });
@@ -2998,6 +3278,7 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
       try {
         const operation = getOutbox().find(op => op.opId === opId);
         if (!operation) { renderSyncCheck(); return; }
+        if (operation.settlement && !discard) throw new Error("請先取消待上傳變更，再由明細重新確認還款。");
         const fields = [...document.querySelectorAll("[data-diff-op]")].filter(input => input.dataset.diffOp === opId && input.checked).map(input => input.dataset.field);
         if (!discard && operation.kind !== "delete" && !fields.length) throw new Error("請先勾選要採用的欄位");
         const confirmed = await confirmAction(discard ? "只取消這一項變更？" : "只套用選取的差異？",
@@ -3184,6 +3465,10 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
       $("insight-button").addEventListener("click", openInsights);
       $("sync-pill").addEventListener("click", () => setView("settings"));
       $("export-backup").addEventListener("click", exportBackup);
+      $("export-lite-backup").addEventListener("click", exportLightBackup);
+      $("reconcile-form").addEventListener("submit", compareReconciliation);
+      $("reconcile-save").addEventListener("click", saveReconciliation);
+      for (const account of ["living", "rabbit"]) $(`reconcile-${account}`).addEventListener("input", () => clearReconciliation());
       $("import-backup").addEventListener("change", event => importBackup(event.target.files[0]));
       $("save-members").addEventListener("click", saveMemberSettings);
       $("generate-code").addEventListener("click", () => {
@@ -3220,6 +3505,7 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
       $("google-logout").addEventListener("click", signOutSupabase);
       $("close-record-detail").addEventListener("click", closeRecordDetails);
       $("detail-settled").addEventListener("click", toggleDetailSettlement);
+      $("detail-settlement-history").addEventListener("toggle", loadSettlementHistory);
       $("detail-edit").addEventListener("click", () => {
         const record = currentDetailRecord();
         if (!record) return;
@@ -3291,6 +3577,7 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
       addEventListener("focus", () => refreshSupabaseNow());
       addEventListener("keydown", event => {
         if (event.key === "Escape") {
+          if (confirmResolver) { closeConfirm(false); return; }
           closeReceiptViewer();
           closeRecordDetails();
           closeRecordModal();
