@@ -499,11 +499,26 @@
           </form>
           <div id="reconcile-result" class="mt-4 space-y-3" aria-live="polite"></div>
           <div id="reconcile-helper" class="mt-3 hidden"></div>
-          <button id="reconcile-save" type="button" class="mt-4 hidden w-full rounded-xl border border-sky-300 px-4 py-3 text-sm font-black text-sky-600 disabled:opacity-50 dark:border-sky-700 dark:text-sky-400">儲存已對平紀錄</button>
+          <div id="matched-options" class="mt-4 hidden">
+            <p class="mb-2 text-xs leading-5 text-zinc-500 dark:text-zinc-400">共用時只分享核對人、時間與兩帳已對平的狀態。銀行餘額只存這台裝置。</p>
+            <button id="reconcile-share" type="button" class="w-full rounded-xl bg-sky-500 px-4 py-3 text-sm font-black text-white disabled:opacity-50">儲存並共用對平結果</button>
+            <button id="reconcile-save" type="button" class="mt-2 hidden w-full rounded-xl border border-zinc-200 px-4 py-3 text-sm font-bold disabled:opacity-50 dark:border-zinc-700">只存這台裝置</button>
+          </div>
           <p id="reconcile-status" class="mt-2 text-xs leading-5 text-zinc-500 dark:text-zinc-400" aria-live="polite"></p>
         </section>
         <section class="app-card mt-4 rounded-3xl p-4 md:p-6">
-          <h3 class="font-black">最近對帳紀錄</h3>
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="font-black">雙人共用對帳紀錄</h3>
+            <button type="button" id="family-refresh" class="shrink-0 px-2 py-2 text-xs font-bold text-sky-600 dark:text-sky-400">重新整理</button>
+          </div>
+          <div id="shared-matches" class="mt-2 space-y-2 text-sm" aria-live="polite"></div>
+          <details id="shared-changes" class="mt-3 hidden">
+            <summary class="cursor-pointer py-2 text-sm font-bold text-sky-600 dark:text-sky-400">查看對平後的操作</summary>
+            <div id="shared-events" class="mt-2 space-y-2"></div>
+          </details>
+        </section>
+        <section class="app-card mt-4 rounded-3xl p-4 md:p-6">
+          <h3 class="font-black">本機對帳明細</h3>
           <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">只保存在目前帳號的這台裝置，不會同步或寫入收支。</p>
           <div id="reconcile-history" class="mt-3 space-y-2"></div>
         </section>
@@ -537,6 +552,15 @@
           </div>
         </div>
         <div class="grid gap-4 lg:grid-cols-2">
+          <section class="app-card min-w-0 rounded-3xl p-4 lg:col-span-2 md:p-5">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="font-black"><i class="fa-solid fa-mobile-screen-button mr-2 text-sky-500"></i>家庭裝置同步狀態</h3>
+              <button id="devices-refresh" type="button" class="shrink-0 px-2 py-2 text-xs font-bold text-sky-600 dark:text-sky-400">重新整理</button>
+            </div>
+            <p class="mt-1 text-xs leading-5 text-zinc-500 dark:text-zinc-400">頁首只代表本機。這裡顯示近 30 天各裝置最後一次回報，不代表即時在線。離線時無法回報新變更。</p>
+            <div id="family-devices" class="mt-3 grid min-w-0 gap-3 sm:grid-cols-2"></div>
+            <p class="mt-3 text-xs leading-5 text-zinc-500 dark:text-zinc-400">同一人在手機和電腦會分開列出。編號隨機產生，回報不含帳目內容、位置或機型。</p>
+          </section>
           <section class="app-card rounded-3xl p-5">
             <div class="mb-5 flex items-center gap-3">
               <span class="grid h-10 w-10 place-items-center rounded-2xl bg-sky-100 text-sky-600 dark:bg-sky-950/40 dark:text-sky-400"><i class="fa-solid fa-user-group"></i></span>
@@ -973,7 +997,7 @@
     const DEFAULT_SUPABASE_URL = "https://vtssfibzytimziimvqjk.supabase.co";
     const DEFAULT_SUPABASE_KEY = "sb_publishable_7tQeQ9zXiTUq5wwvddSSkA_v9ZGuol1";
     const PRODUCTION_URL = "https://g1357952.github.io/whereismoney/";
-    const APP_VERSION = "2026.12.16-team";
+    const APP_VERSION = "2026.12.17-family";
     const SYNC_PROTOCOL = 3;
     const APP_ICON_DATA_URL = "data:image/png;base64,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";
     const CURRENCY = new Intl.NumberFormat("zh-TW", {
@@ -1038,6 +1062,7 @@
       batch: new Map(),
       trash: [],
       activity: {},
+      family: {},
       supabase: {
         ready: false,
         status: "local",
@@ -1660,6 +1685,10 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
       state.authUserId = nextUser; state.authEpoch++;
       state.supabase.members = [];
       state.activity = {};
+      state.family = {};
+      $("shared-matches").innerHTML = $("shared-events").innerHTML = $("family-devices").innerHTML = "";
+      $("shared-changes").open = false;
+      $("shared-changes").classList.add("hidden");
       state.trash = [];
       state.trashGeneration = null;
       state.batch.clear();
@@ -1895,6 +1924,142 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
       try { return await promise; } finally { if (state.supabase.flushPromise === promise) state.supabase.flushPromise = null; }
     }
 
+    // No access to bank inputs or item content here. Report the latest verified
+    // generation and queue totals separately from ledger writes and realtime.
+    function familyDevice(context) {
+      const key = "ledger_device:" + context.scope + ":" + context.userId;
+      let id = localStorage.getItem(key);
+      if (!isUuid(id)) {
+        id = crypto.randomUUID();
+        localStorage.setItem(key,id);
+      }
+      return id;
+    }
+
+    async function reportFamily(context, verified) {
+      const f = state.family;
+      if (!contextCurrent(context) || !context.householdId || !context.userId ||
+          !state.local || !navigator.onLine || document.hidden) return;
+      if (f.reporting) { f.again = {context,verified}; return; }
+      try {
+        const queued=[...getOutbox(),...getImageOutbox()];
+        const attention = queued.some(op => needsReview(op) || op.status==="error")
+          || !verified || !!state.supabase.lastError;
+        const generation = !attention && !queued.length && state.local.verifiedAt && state.supabase.protocolReady
+          ? state.local.head?.generation ?? null : null;
+        const fingerprint = JSON.stringify([queued.length,attention,generation]);
+        if (f.signature===fingerprint && Date.now()-f.sentAt<60000 && Date.now()>=f.sentAt) return;
+        f.reporting=true;
+        f.device=familyDevice(context);
+        const ok=await teamRpc(context,"ledger_report_device",{
+          p_device:f.device,p_pending:queued.length,p_attention:attention,p_verified_generation:generation
+        });
+        if (f!==state.family || !contextCurrent(context)) return;
+        f.signature=ok || queued.length || attention ? fingerprint : null;
+        f.sentAt=Date.now();
+        f.reportError=false;
+      } catch {
+        f.reportError=true;
+      } finally {
+        f.reporting=false;
+        const again=f.again;
+        f.again=null;
+        if (again && contextCurrent(again.context)) void reportFamily(again.context,again.verified);
+      }
+    }
+
+    function visibleFamily() {
+      const f=state.family;
+      return f.context && contextCurrent(f.context) ? f.data : null;
+    }
+
+    async function refreshFamily() {
+      const context=syncContext(), f=state.family, request=makeId();
+      if (!["settings","reconcile"].includes(state.view)) return;
+      f.request=request;
+      if (!context.userId || !context.householdId || !context.client || !navigator.onLine) {
+        f.error="請登入並連線後重新整理。"; f.loading=false; renderFamily(); return;
+      }
+      f.loading=true;
+      renderFamily();
+      try {
+        const data=await teamRpc(context,"ledger_family_overview");
+        if (f.request!==request || !contextCurrent(context)) return;
+        if (!Array.isArray(data?.matches) || !Array.isArray(data.devices)) throw new Error();
+        f.context=context; f.data=data; f.error=""; f.receivedAt=Date.now();
+      } catch {
+        if (f.request===request) f.error="未取得最新家庭資訊，請稍後重新整理。";
+      } finally {
+        if (f.request===request && f===state.family && contextCurrent(context)) {
+          f.loading=false;
+          renderFamily();
+          if (state.view==="reconcile") renderReconciliation();
+        }
+      }
+    }
+
+    async function syncFamilyAfterCheck(context, verified) {
+      await reportFamily(context,verified);
+      if (contextCurrent(context)) await refreshFamily();
+    }
+
+    function deviceCard(row,now) {
+      const own=row.ownId && row.ownId===state.family.device;
+      const stale=now-Date.parse(row.at)>180000 || !Number.isFinite(Date.parse(row.at));
+      const uncertain=!navigator.onLine || !!state.family.error || (own && state.family.reportError);
+      const mark=uncertain ? "未取得最新回報" : stale ? "回報已過時" : row.attention ? "需重新核對"
+        : row.pending ? "有待處理項目" : !row.current || !row.verified ? "尚未核對最新版" : "回報時已核對";
+      const color=mark==="回報時已核對" ? "text-emerald-600 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400";
+      return `<div class="mt-2 rounded-xl bg-zinc-100 p-3 text-xs leading-5 dark:bg-zinc-800">
+        <div class="flex flex-wrap items-center justify-between gap-1 font-bold"><span>${own?"這台裝置":"裝置"} · ${escapeHtml(row.device)}</span><span class="${color}">${mark}</span></div>
+        <p>最後回報：${escapeHtml(localTime(row.at))}</p>
+        <p>完整同步：${row.verified?escapeHtml(localTime(row.verified)):"尚未完成"}</p>
+        <p>回報時待上傳／待確認：${Number(row.pending)} 項</p>
+      </div>`;
+    }
+
+    function sharedMatch() {
+      return visibleFamily()?.matches?.[0];
+    }
+
+    function renderFamily() {
+      const f=state.family, data=visibleFamily();
+      const error=!navigator.onLine ? "目前離線，無法取得最新狀態。" : f.error;
+      const hint=error || (!data ? f.loading ? "正在讀取…" : "等待登入並連線。" : "");
+      const banner=hint ? `<p class="text-xs leading-5 text-amber-700 dark:text-amber-400 sm:col-span-2">${hint}${data?" 以下為上次讀取結果。":""}</p>` : "";
+      $("family-refresh").disabled=$("devices-refresh").disabled=!!f.loading;
+      if (state.view==="settings") {
+        const now=Date.parse(data?.now)+Math.max(0,Date.now()-f.receivedAt);
+        const warn=f.reportError?'<p class="text-xs text-amber-600 sm:col-span-2">這台裝置未能回報。帳目同步請看頁首。</p>':"";
+        $("family-devices").innerHTML=banner+warn+(!data ? "" : team().map(m=>{
+          const devices=data.devices.filter(d=>d.member===m.user_id);
+          const self=m.user_id===state.supabase.session?.user?.id;
+          return `<section class="min-w-0 break-words"><h4 class="text-sm font-bold">${escapeHtml(m.display_name)}${self?"（我）":""}</h4>
+            ${devices.map(d=>deviceCard(d,now)).join("") || '<p class="mt-2 text-xs text-zinc-500">近 30 天尚無裝置回報</p>'}</section>`;
+        }).join(""));
+      }
+      if (state.view!=="reconcile") return;
+      const latest=sharedMatch(), changes=$("shared-changes"), host=$("shared-matches");
+      const key=JSON.stringify([latest?.at,latest?.eventId,data?.generation]);
+      if (f.matchKey!==key) {
+        f.matchKey=key; changes.open=false; $("shared-events").innerHTML="";
+        delete state.activity["shared-events"];
+      }
+      changes.classList.toggle("hidden",!latest || !(data.added || data.changed));
+      if (!latest) {
+        host.innerHTML=banner+(data?'<p class="text-xs leading-5 text-zinc-500">尚無共用紀錄。兩帳對平後可選擇共用，舊的本機明細不會上傳。</p>':"");
+        return;
+      }
+      const recent=host.querySelector("details")?.open;
+      const row=m=>`<p class="break-words text-xs leading-5">${escapeHtml(localTime(m.at))} · ${escapeHtml(m.actor)} 核對</p>`;
+      host.innerHTML=banner+`<div class="rounded-2xl bg-emerald-50 p-3 dark:bg-emerald-950/40">
+        <p class="mb-1 font-bold text-emerald-700 dark:text-emerald-400">最近對平 · 🏠 生活帳、🐰 起粑帳</p>
+        ${row(latest)}
+        <p class="mt-2 text-xs">之後新增 ${Number(data.added)} 筆 · 其他操作 ${Number(data.changed)} 次</p>
+        </div>`+(data.matches.length>1?`<details ${recent?"open":""}><summary class="cursor-pointer py-2 text-xs font-bold">較早的兩帳對平紀錄（最近 20 次）</summary>
+          ${data.matches.slice(1).map(row).join("")}</details>`:"");
+    }
+
     function refreshSyncStatus() {
       const operations = getOutbox(), images = getImageOutbox(), pending = operations.length + images.length;
       const conflicts = [...operations, ...images].filter(item => ["review", "conflict"].includes(item.status)).length;
@@ -1913,7 +2078,7 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
       if (pending) { setSyncStatus("syncing", pending + " 項已存本機・等待上傳"); return; }
       if (!state.local?.verifiedAt || !state.supabase.protocolReady) { setSyncStatus("syncing", "等待完整核對雲端資料"); return; }
       if (state.supabase.channelStatus !== "SUBSCRIBED") { setSyncStatus("local", "帳目已核對・即時連線重連中"); return; }
-      setSyncStatus("synced", "已同步・" + state.supabase.householdName);
+      setSyncStatus("synced", "本機已同步・" + state.supabase.householdName);
     }
 
 
@@ -1942,7 +2107,10 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
           }
           if (!state.syncAgain) break;
         }
-        if (contextCurrent(context)) { renderAll(); refreshSyncStatus(); }
+        if (contextCurrent(context)) {
+          renderAll(); refreshSyncStatus();
+          void syncFamilyAfterCheck(context,loaded);
+        }
         return loaded;
       };
       const promise = work(); state.supabase.refreshPromise = promise;
@@ -2061,7 +2229,12 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
 
     function lastMatch() {
       const id=state.supabase.session?.user?.id;
-      return id && state.local?.reconciliations?.find(r=>r.userId===id);
+      const local=id && state.local?.reconciliations?.find(r=>r.userId===id);
+      const shared=sharedMatch();
+      if (!shared || !local) return shared || local;
+      if (local.eventId!=null && shared.eventId!=null && local.eventId!==shared.eventId)
+        return BigInt(local.eventId)>BigInt(shared.eventId)?local:shared;
+      return Date.parse(local.at)>Date.parse(shared.at)?local:shared;
     }
 
     function reconciliationLeads(accounts,asOf) {
@@ -2102,7 +2275,7 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
         ${section("已結清代墊・比對銀行還款",paid)}
         <details class="mt-2 rounded-xl border border-zinc-200 px-3 py-2 dark:border-zinc-700">
           <summary class="cursor-pointer py-1 text-sm font-bold">${point ? "上次對平後的兩帳操作" : "兩帳近期操作"}</summary>
-          <p class="mb-2 text-xs">${point ? "本機上次對平："+escapeHtml(localTime(point.at)) : "尚無本機對平紀錄"}・僅限新版啟用後</p>
+          <p class="mb-2 text-xs">${point ? (point===sharedMatch()?"共用對平：":"本機對平：")+escapeHtml(localTime(point.at)) : "尚無對平紀錄"}・僅限新版啟用後</p>
           <div id="reconcile-events" class="space-y-2"></div>
         </details>`;
       if (state.view==="reconcile" && $("reconcile-events")) loadActivity("reconcile-events");
@@ -2110,6 +2283,7 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
 
     function renderReconciliation() {
       const check = state.reconciliation;
+      for (const id of ["reconcile-check","reconcile-living","reconcile-rabbit"]) $(id).disabled = !!state.savingReconciliation;
       const userId = state.supabase.session?.user?.id;
       const snapshots = userId ? (state.local?.reconciliations || []).filter(item => item.userId === userId) : [];
       $("reconcile-history").innerHTML = snapshots.map(item => `<details class="rounded-2xl border border-zinc-200 p-3 dark:border-zinc-700">
@@ -2120,11 +2294,16 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
       let unchanged = false;
       try {
         unchanged = canCompare && check.asOf === today()
+          && (check.generation == null || check.generation === state.local?.head?.generation)
           && JSON.stringify(check.accounts) === JSON.stringify(reconciliationAmounts(state.records, check.bank, check.asOf));
       } catch { /* Keep the previous result visible but require a fresh comparison. */ }
       const matched = unchanged && ["living", "rabbit"].every(key => check.accounts[key].difference === 0);
+      $("matched-options").classList.toggle("hidden", !matched || check?.saved);
       $("reconcile-save").classList.toggle("hidden", !matched || check?.saved);
       $("reconcile-save").disabled = !!state.savingReconciliation || !matched || !userId || !state.local?.verifiedAt || getOutbox().length > 0;
+      $("reconcile-share").disabled = $("reconcile-save").disabled || !navigator.onLine || getImageOutbox().length>0;
+      $("reconcile-share").textContent = check?.shareAttempt ? "重試共用這次對平" : "儲存並共用對平結果";
+      $("reconcile-save").disabled ||= !!check?.shareAttempt;
       showLeads(unchanged && !matched && !getOutbox().length ? check : null);
       if (!canCompare) { $("reconcile-result").innerHTML = ""; return; }
       const left = check.accounts.living.difference, right = check.accounts.rabbit.difference;
@@ -2135,48 +2314,78 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
           : "有差額尚待核對。App 不會自行更改紀錄。";
       $("reconcile-result").innerHTML = `<p class="text-xs font-bold">${escapeHtml(check.asOf)}・${hint}</p>
         <div class="grid gap-2 sm:grid-cols-2">${["living", "rabbit"].map(key => reconciliationCard(key, check.accounts[key])).join("")}</div>`;
-      if (matched && !check.saved) $("reconcile-status").textContent = check.saveError
+      if (!unchanged && !check.saved) $("reconcile-status").textContent = "";
+      if (matched && !check.saved) $("reconcile-status").textContent = state.savingReconciliation ? "正在核對最新帳目，請稍候…" : check.saveError
         || ($("reconcile-save").disabled && !state.savingReconciliation
-          ? "請登入並完成帳目同步後再儲存。" : "只儲存核對結果，不會變更帳目。");
+          ? "請登入並完成帳目同步後再儲存。" : getImageOutbox().length ? "請先完成收據同步再共用。" : "只儲存核對結果，不會變更帳目。");
     }
 
     function compareReconciliation(event) {
       event.preventDefault();
+      if (state.savingReconciliation) return;
       clearReconciliation();
       try {
         const bank = Object.fromEntries(["living", "rabbit"].map(account => [account, parseBankAmount($(`reconcile-${account}`).value)]));
         const asOf = today(), context = syncContext();
-        state.reconciliation = { bank, asOf, context, accounts: reconciliationAmounts(state.records, bank, asOf) };
+        state.reconciliation = { bank, asOf, context, generation:state.local?.head?.generation,
+          accounts: reconciliationAmounts(state.records, bank, asOf) };
         renderReconciliation();
       } catch (error) { $("reconcile-status").textContent = error.message; }
     }
 
-    async function saveReconciliation() {
+    async function saveReconciliation(share=false) {
       const check = state.reconciliation;
-      if (!check || check.saved || state.savingReconciliation) return;
+      if (!check || check.saved || state.savingReconciliation || (!share && check.shareAttempt)) return;
       const context = check.context;
       state.savingReconciliation = true;
       check.saveError = "";
+      let shared=null;
       try {
+        renderReconciliation();
         if (!contextCurrent(context) || !context.userId || !context.householdId || today() !== check.asOf) throw new Error("登入或日期已變更，請重新比較。");
         if (check.accounts.living.difference || check.accounts.rabbit.difference) throw new Error("兩帳尚未對平，未儲存核對結果。");
         if (!await reloadSupabaseRecords()) throw new Error("未能核對最新雲端帳目，沒有儲存這次對帳。");
-        await mutateLocal(doc => {
-          if (!contextCurrent(context) || state.reconciliation !== check || today() !== check.asOf || !doc.verifiedAt || doc.operations.length) throw new Error("帳目或登入狀態已變更，請同步後重新比較。");
+        const verify=doc=>{
+          if (!contextCurrent(context) || state.reconciliation!==check || today()!==check.asOf ||
+              !doc?.verifiedAt || doc.operations.length || (share && (doc.images.length ||
+              check.generation==null || doc.head?.generation!==check.generation)))
+            throw new Error("帳目或同步狀態已變更，請同步後重新比較。");
           const current = reconciliationAmounts(doc.records, check.bank, check.asOf);
           if (JSON.stringify(current) !== JSON.stringify(check.accounts) || current.living.difference || current.rabbit.difference)
             throw new Error("帳目已有變更或尚未對平，未儲存核對結果。");
+          return current;
+        };
+        if (share) {
+          verify(await readLocal(context.scope));
+          check.shareAttempt ||= makeId();
+          shared=await teamRpc(context,"ledger_mark_matched",{
+            p_request:check.shareAttempt, p_generation:check.generation, p_as_of:check.asOf
+          });
+          if (!shared?.at || shared.asOf!==check.asOf) throw new Error("請先核對共用紀錄。");
+        }
+        await mutateLocal(doc => {
+          const current=shared ? check.accounts : verify(doc);
           const own = (doc.reconciliations || []).filter(item => item.userId === context.userId);
           const other = (doc.reconciliations || []).filter(item => item.userId !== context.userId);
-          doc.reconciliations = [...other, { userId: context.userId, at: new Date().toISOString(), asOf: check.asOf, eventId:doc.head?.last_event, accounts: current }, ...own.slice(0, 19)];
+          doc.reconciliations = [...other, { userId: context.userId, at:shared?.at || new Date().toISOString(),
+            asOf:check.asOf, eventId:shared?.eventId ?? doc.head?.last_event, accounts:current }, ...own.slice(0, 19)];
         }, context.scope);
         check.saved = true;
-        if (contextCurrent(context)) $("reconcile-status").textContent = "已保存在這台裝置。";
+        if (contextCurrent(context) && state.reconciliation===check)
+          $("reconcile-status").textContent = shared ? "已共用對平結果，銀行餘額只存這台裝置。" : "已保存在這台裝置。";
       } catch (error) {
-        check.saveError = error.message;
-        if (contextCurrent(context)) $("reconcile-status").textContent = check.saveError;
+        if (shared) check.saved=true;
+        check.saveError = shared ? "已共用，但本機明細未能保存。" : check.shareAttempt
+          ? "尚未確認共用成功，請先查看下方紀錄。可重試同一筆；若帳目有變更請重新比較。" : error.message;
+        if (contextCurrent(context) && state.reconciliation===check) $("reconcile-status").textContent = check.saveError;
       }
-      finally { state.savingReconciliation = false; if (state.view === "reconcile") renderReconciliation(); }
+      finally {
+        state.savingReconciliation=false;
+        if (state.view==="reconcile") {
+          renderReconciliation();
+          if (share && contextCurrent(context)) void refreshFamily();
+        }
+      }
     }
 
     function balanceBeforeMonth(account, month = state.month) {
@@ -2862,6 +3071,7 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
       if (view === "records") renderRecords();
       if (view === "charts") requestAnimationFrame(renderCharts);
       if (view === "reconcile") { state.leadKey=null; renderReconciliation(); }
+      if (view==="settings" || view==="reconcile") void refreshFamily();
       scrollTo({ top: 0, behavior: "smooth" });
     }
 
@@ -3192,7 +3402,7 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
 
     const actionNames = {create:"新增", edit:"修改", trash:"移至回收桶", restore:"還原", purge:"永久刪除", settle:"結清", reverse:"撤銷結清"};
     const localTime = stamp => new Date(stamp).toLocaleString("zh-TW",{timeZone:"Asia/Taipei",hour12:false});
-    const activityTargets = { "journal-list":"journal", "reconcile-events":"reconcile", "record-activity":"detail" };
+    const activityTargets = { "journal-list":"journal", "reconcile-events":"reconcile", "shared-events":"reconcile", "record-activity":"detail" };
 
     function activityCard(item,detail=false) {
       const show = (key,v) => escapeHtml(key === "amount" ? money(v) : displayField(key,v));
@@ -3213,7 +3423,8 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
       const recordId = target==="record-activity" ? state.detailRecordId : null;
       const detail = target==="record-activity";
       if (detail && (!recordId || !$("detail-activity").open)) return;
-      const checkpoint = target==="reconcile-events" ? lastMatch() : null;
+      const checkpoint = target==="shared-events" ? sharedMatch() : target==="reconcile-events" ? lastMatch() : null;
+      if (target==="shared-events" && !checkpoint) return;
       const cursor = more ? prior?.cursor : null;
       const request = {generation:state.local?.head?.generation, items:more ? prior.items : [], cursor};
       state.activity[target]=request;
@@ -4257,7 +4468,12 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
       });
       $("export-lite-backup").addEventListener("click", exportLightBackup);
       $("reconcile-form").addEventListener("submit", compareReconciliation);
-      $("reconcile-save").addEventListener("click", saveReconciliation);
+      $("reconcile-save").addEventListener("click", () => saveReconciliation());
+      $("reconcile-share").addEventListener("click", () => saveReconciliation(true));
+      $("shared-changes").addEventListener("toggle", () => {
+        if ($("shared-changes").open) loadActivity("shared-events");
+      });
+      for (const id of ["devices-refresh","family-refresh"]) $(id).addEventListener("click",refreshFamily);
       for (const account of ["living", "rabbit"]) $(`reconcile-${account}`).addEventListener("input", () => clearReconciliation());
       $("import-backup").addEventListener("change", event => importBackup([...event.target.files]));
       $("save-members").addEventListener("click", saveMemberSettings);
@@ -4300,7 +4516,7 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
       $("detail-settlement-history").addEventListener("toggle", loadSettlementHistory);
       $("detail-activity").addEventListener("toggle", () => loadActivity("record-activity"));
       $("trash-list").addEventListener("click",trashAction);
-      for (const id of ["record-activity","journal-list","reconcile-helper"]) $(id).addEventListener("click",event=>{
+      for (const id of ["record-activity","journal-list","reconcile-helper","shared-events"]) $(id).addEventListener("click",event=>{
         const more=event.target.closest("[data-more]"), preview=event.target.closest(".record-preview");
         if (more) loadActivity(more.dataset.more,true);
         if (preview) {
@@ -4371,7 +4587,7 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
           refreshSupabaseNow({ force: true });
         }
       });
-      addEventListener("offline", () => setSyncStatus("syncing", "目前離線・資料已暫存"));
+      addEventListener("offline", () => { setSyncStatus("syncing", "目前離線・資料已暫存"); renderFamily(); });
       document.addEventListener("visibilitychange", () => {
         if (!document.hidden) refreshCalendarAndSync();
       });
