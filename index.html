@@ -93,9 +93,22 @@
       -webkit-appearance: none;
       appearance: none;
     }
-    #filter-month.hidden {
-      display: none;
-    }
+    #filter-month.hidden, #filter-scope.hidden { display: none; }
+    .home-account-card [data-metric="all"]::after { content:""; position:absolute; inset:0; }
+    .home-account-card [data-metric="all"]:focus-visible::after { outline: 2px solid currentColor; outline-offset: -4px; border-radius:1.5rem; }
+    #records-filters .field { min-width:0; max-width:100%; padding:.65rem; font-size:16px; min-height:44px; }
+    #records-filters label { min-width:0; display:block; }
+    #records-filters label > span { display:block; margin-bottom:.25rem; font-size:.72rem; font-weight:700; }
+    #records-filters input[type="date"] { box-sizing:border-box; overflow:hidden; }
+    #record-modal .field { min-width:0; max-width:100%; }
+    #record-modal { --accent: var(--form-accent); --accent-soft: var(--form-accent-soft); }
+    #record-panel { max-height:94dvh; overscroll-behavior:contain; padding-bottom:max(1.5rem,env(safe-area-inset-bottom)); }
+    .quick-chip { background:var(--form-accent-soft); border-radius:.85rem; padding:.6rem .8rem; text-align:left; max-width:100%; }
+    #amount-tools button { min-height:40px; border-radius:.7rem; font-weight:700; background:var(--form-accent-soft); }
+    #amount-tools button:active,.quick-chip:active { opacity:.6; }
+    #records-list .record-row { padding:.8rem; gap:.6rem; }
+    #records-list .record-row > .shrink-0.text-right { max-width:54%; overflow-wrap:anywhere; }
+    #records-list .record-row .justify-end { flex-wrap:wrap; }
     input[type="date"]::-webkit-date-and-time-value {
       text-align: left;
       min-height: 1.5em;
@@ -248,10 +261,11 @@
 
       <button type="button" id="sync-review-alert" class="mb-4 hidden w-full rounded-2xl border border-rose-300 bg-rose-50 p-3 text-left text-xs font-bold leading-5 text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300" aria-live="polite"></button>
       <section id="view-home" class="view active" data-view-section="home">
+        <aside id="draft-notice" class="app-card mb-3 hidden rounded-2xl p-3"></aside>
         <div class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,.8fr)]">
           <div class="min-w-0 space-y-4">
             <section class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">
-              <button class="home-account-card min-w-0 overflow-hidden rounded-3xl border border-sky-200 bg-gradient-to-br from-sky-50 to-white p-4 text-left shadow-soft transition hover:-translate-y-0.5 dark:border-sky-900/60 dark:from-zinc-900 dark:to-zinc-900 md:p-5" data-account="living">
+              <article class="home-account-card relative min-w-0 overflow-hidden rounded-3xl border border-sky-200 bg-gradient-to-br from-sky-50 to-white p-4 text-left shadow-soft transition hover:-translate-y-0.5 dark:border-sky-900/60 dark:from-zinc-900 dark:to-zinc-900 md:p-5" data-account="living">
                 <div class="flex items-start justify-between gap-3">
                   <div class="min-w-0">
                     <p id="living-period" class="text-xs font-black text-sky-600 dark:text-sky-400">🏠 本月生活帳</p>
@@ -262,23 +276,23 @@
                   <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-sky-500 text-sm text-white"><i class="fa-solid fa-house"></i></span>
                 </div>
                 <div class="mt-3 grid grid-cols-3 divide-x divide-sky-200 dark:divide-zinc-700">
-                  <div class="pr-2">
-                    <p class="text-[10px] text-zinc-500 dark:text-zinc-400">支出</p>
-                    <p id="living-expense" class="mt-1 truncate text-xs font-black text-rose-500 md:text-sm">$0</p>
-                  </div>
-                  <div class="px-2">
-                    <p class="text-[10px] text-zinc-500 dark:text-zinc-400">收入</p>
-                    <p id="living-income" class="mt-1 truncate text-xs font-black text-emerald-600 dark:text-emerald-400 md:text-sm">$0</p>
-                  </div>
-                  <div class="pl-2">
-                    <p class="text-[10px] text-zinc-500 dark:text-zinc-400">全部待結清</p>
-                    <p id="living-unsettled" class="mt-1 truncate text-xs font-black text-amber-600 dark:text-amber-400 md:text-sm">$0</p>
-                  </div>
+                  <button type="button" data-metric="expense" class="relative z-10 min-h-11 rounded-lg text-left hover:bg-zinc-500/10 pr-2">
+                    <span class="block text-[10px] text-zinc-500 dark:text-zinc-400">支出</span>
+                    <span id="living-expense" class="block mt-1 truncate text-xs font-black text-rose-500 md:text-sm">$0</span>
+                  </button>
+                  <button type="button" data-metric="income" class="relative z-10 min-h-11 rounded-lg text-left hover:bg-zinc-500/10 px-2">
+                    <span class="block text-[10px] text-zinc-500 dark:text-zinc-400">收入</span>
+                    <span id="living-income" class="block mt-1 truncate text-xs font-black text-emerald-600 dark:text-emerald-400 md:text-sm">$0</span>
+                  </button>
+                  <button type="button" data-metric="unsettled" class="relative z-10 min-h-11 rounded-lg text-left hover:bg-zinc-500/10 pl-2">
+                    <span class="block text-[10px] text-zinc-500 dark:text-zinc-400">全部待結清</span>
+                    <span id="living-unsettled" class="block mt-1 truncate text-xs font-black text-amber-600 dark:text-amber-400 md:text-sm">$0</span>
+                  </button>
                 </div>
-                <span class="mt-2.5 flex items-center justify-end gap-1 text-[11px] font-black text-sky-600 dark:text-sky-400">查看生活明細 <i class="fa-solid fa-arrow-right text-[9px]"></i></span>
-              </button>
+                <button type="button" data-metric="all" class="mt-2 flex w-full items-center justify-end gap-1 text-[11px] font-black text-sky-600 dark:text-sky-400">查看生活明細 <i class="fa-solid fa-arrow-right text-[9px]"></i></button>
+              </article>
 
-              <button class="home-account-card min-w-0 overflow-hidden rounded-3xl border border-orange-200 bg-gradient-to-br from-orange-50 to-white p-4 text-left shadow-soft transition hover:-translate-y-0.5 dark:border-orange-900/60 dark:from-zinc-900 dark:to-zinc-900 md:p-5" data-account="rabbit">
+              <article class="home-account-card relative min-w-0 overflow-hidden rounded-3xl border border-orange-200 bg-gradient-to-br from-orange-50 to-white p-4 text-left shadow-soft transition hover:-translate-y-0.5 dark:border-orange-900/60 dark:from-zinc-900 dark:to-zinc-900 md:p-5" data-account="rabbit">
                 <div class="flex items-start justify-between gap-3">
                   <div class="min-w-0">
                     <p id="rabbit-period" class="text-xs font-black text-orange-600 dark:text-orange-400">🐰 本月起粑帳</p>
@@ -289,21 +303,21 @@
                   <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-orange-500 text-base text-white" aria-hidden="true">🐰</span>
                 </div>
                 <div class="mt-3 grid grid-cols-3 divide-x divide-orange-200 dark:divide-zinc-700">
-                  <div class="pr-2">
-                    <p class="text-[10px] text-zinc-500 dark:text-zinc-400">支出</p>
-                    <p id="rabbit-expense" class="mt-1 truncate text-xs font-black text-rose-500 md:text-sm">$0</p>
-                  </div>
-                  <div class="px-2">
-                    <p class="text-[10px] text-zinc-500 dark:text-zinc-400">收入</p>
-                    <p id="rabbit-income" class="mt-1 truncate text-xs font-black text-emerald-600 dark:text-emerald-400 md:text-sm">$0</p>
-                  </div>
-                  <div class="pl-2">
-                    <p class="text-[10px] text-zinc-500 dark:text-zinc-400">全部待結清</p>
-                    <p id="rabbit-unsettled" class="mt-1 truncate text-xs font-black text-amber-600 dark:text-amber-400 md:text-sm">$0</p>
-                  </div>
+                  <button type="button" data-metric="expense" class="relative z-10 min-h-11 rounded-lg text-left hover:bg-zinc-500/10 pr-2">
+                    <span class="block text-[10px] text-zinc-500 dark:text-zinc-400">支出</span>
+                    <span id="rabbit-expense" class="block mt-1 truncate text-xs font-black text-rose-500 md:text-sm">$0</span>
+                  </button>
+                  <button type="button" data-metric="income" class="relative z-10 min-h-11 rounded-lg text-left hover:bg-zinc-500/10 px-2">
+                    <span class="block text-[10px] text-zinc-500 dark:text-zinc-400">收入</span>
+                    <span id="rabbit-income" class="block mt-1 truncate text-xs font-black text-emerald-600 dark:text-emerald-400 md:text-sm">$0</span>
+                  </button>
+                  <button type="button" data-metric="unsettled" class="relative z-10 min-h-11 rounded-lg text-left hover:bg-zinc-500/10 pl-2">
+                    <span class="block text-[10px] text-zinc-500 dark:text-zinc-400">全部待結清</span>
+                    <span id="rabbit-unsettled" class="block mt-1 truncate text-xs font-black text-amber-600 dark:text-amber-400 md:text-sm">$0</span>
+                  </button>
                 </div>
-                <span class="mt-2.5 flex items-center justify-end gap-1 text-[11px] font-black text-orange-600 dark:text-orange-400">查看起粑明細 <i class="fa-solid fa-arrow-right text-[9px]"></i></span>
-              </button>
+                <button type="button" data-metric="all" class="mt-2 flex w-full items-center justify-end gap-1 text-[11px] font-black text-orange-600 dark:text-orange-400">查看起粑明細 <i class="fa-solid fa-arrow-right text-[9px]"></i></button>
+              </article>
             </section>
 
             <section id="scheduled-panel" class="app-card hidden rounded-2xl p-4">
@@ -396,28 +410,39 @@
         </div>
 
         <section id="records-filters" class="app-card mb-4 hidden min-w-0 max-w-full rounded-3xl p-4">
-          <div class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2 lg:grid-cols-7">
-            <input id="filter-search" class="field lg:col-span-2" type="search" placeholder="搜尋品項、分類或商店">
-            <div class="min-w-0">
-              <input id="filter-month" class="field" type="month" aria-label="篩選月份">
-              <p id="filter-month-scope" class="field hidden text-xs" aria-live="polite">全部月份・截至今天</p>
+          <input id="filter-search" class="field" type="search" placeholder="搜尋品項、分類、商店或備註" aria-label="搜尋紀錄">
+          <div class="mt-3 grid min-w-0 grid-cols-2 gap-2.5 lg:grid-cols-4">
+            <select id="filter-scope" class="field" aria-label="日期範圍">
+              <option value="month">指定月份</option><option value="all">全部月份</option><option value="range">自訂日期</option>
+            </select>
+            <input id="filter-month" class="field" type="month" aria-label="篩選月份">
+            <p id="filter-month-scope" class="col-span-2 hidden self-center text-xs font-bold text-amber-700 dark:text-amber-400" aria-live="polite">全部月份・截至今天</p>
+            <div id="filter-range" class="col-span-2 hidden grid-cols-2 gap-2">
+              <label><span>開始日期</span><input id="filter-from" class="field" type="date"></label>
+              <label><span>結束日期</span><input id="filter-to" class="field" type="date"></label>
             </div>
-            <select id="filter-category" class="field">
-              <option value="all">全部分類</option>
+            <select id="filter-type" class="field" aria-label="收支類型">
+              <option value="all">全部收支</option><option value="expense">只看支出</option><option value="income">只看收入</option>
             </select>
-            <select id="filter-payer" class="field">
-              <option value="all">全部付款人</option>
-            </select>
-            <select id="filter-type" class="field">
-              <option value="all">全部收支</option>
-              <option value="expense">只看支出</option>
-              <option value="income">只看收入</option>
-            </select>
-            <select id="filter-settled" class="field">
+            <select id="filter-settled" class="field" aria-label="結清狀態">
               <option value="all">全部狀態</option>
-              <option value="unsettled">⏳ 未結清</option>
-              <option value="settled">✅ 已結清</option>
+              <option value="unsettled">⏳ 未結清</option><option value="settled">✅ 已結清</option>
+              <option value="shared">👥 無需結清</option><option value="income">💰 收入</option>
             </select>
+            <select id="filter-category" class="field" aria-label="篩選分類"><option value="all">全部分類</option></select>
+            <select id="filter-payer" class="field" aria-label="篩選付款人"><option value="all">全部付款人</option></select>
+            <select id="filter-method" class="field" aria-label="篩選付款方式"><option value="all">全部付款方式</option></select>
+            <select id="filter-photo" class="field" aria-label="收據照片">
+              <option value="all">全部收據</option><option value="yes">有照片</option><option value="no">無照片</option>
+            </select>
+            <label><span>最低金額</span><input id="filter-min" maxlength="16" inputmode="decimal" class="field" placeholder="不限"></label>
+            <label><span>最高金額</span><input id="filter-max" maxlength="16" inputmode="decimal" class="field" placeholder="不限"></label>
+            <label><span>入帳狀態</span><select id="filter-posted" class="field">
+              <option value="all">含預計收支</option><option value="posted">已入帳</option><option value="planned">只看預計</option>
+            </select></label>
+            <label><span>排序</span><select id="filter-sort" class="field">
+              <option value="date">日期分組</option><option value="desc">金額由大到小</option><option value="asc">金額由小到大</option>
+            </select></label>
           </div>
           <button id="clear-filters" class="mt-3 w-full rounded-xl bg-zinc-100 px-4 py-2.5 text-xs font-black text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300 sm:w-auto"><i class="fa-solid fa-rotate-left mr-2"></i>清除搜尋與篩選</button>
         </section>
@@ -435,6 +460,7 @@
           </div>
           <p id="batch-info" class="mt-2 text-xs leading-5" aria-live="polite"></p>
         </section>
+        <section id="filter-summary" aria-live="polite" class="mb-4"></section>
         <div id="records-list" class="space-y-2.5"></div>
       </section>
 
@@ -477,6 +503,7 @@
               <span class="text-xl">✨</span>
             </div>
             <div id="insight-cards" class="grid gap-3 sm:grid-cols-3"></div>
+            <p id="analysis-compare" class="mt-3 text-xs leading-5 text-zinc-600 dark:text-zinc-300"></p>
           </section>
         </div>
       </section>
@@ -587,14 +614,9 @@
             </div>
           </section>
 
-          <section class="app-card rounded-3xl p-5">
-            <div class="mb-5 flex items-center gap-3">
-              <span class="grid h-10 w-10 place-items-center rounded-2xl bg-emerald-100 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400"><i class="fa-solid fa-cloud-arrow-up"></i></span>
-              <div>
-                <h3 class="font-black">家庭邀請碼</h3>
-                <p class="text-xs text-zinc-500 dark:text-zinc-400">第二位成員第一次加入帳本時使用</p>
-              </div>
-            </div>
+          <details class="app-card self-start rounded-3xl p-5">
+            <summary class="cursor-pointer text-sm font-black"><i class="fa-solid fa-link mx-2 text-emerald-500"></i>家庭邀請碼</summary>
+            <p class="mb-4 mt-2 text-xs text-zinc-500 dark:text-zinc-400">第二位成員第一次加入帳本時使用</p>
             <label class="block">
               <span class="mb-1.5 block text-xs font-bold">邀請碼</span>
               <div class="flex gap-2">
@@ -604,7 +626,7 @@
             </label>
             <p class="mt-2 text-[11px] leading-5 text-zinc-500 dark:text-zinc-400">邀請碼至少 12 位。兩人都加入後可由帳本擁有者更換。</p>
             <button id="save-sync-code" class="mt-4 w-full rounded-xl px-4 py-3 text-sm font-black text-white" style="background:var(--accent)">更新家庭邀請碼</button>
-          </section>
+          </details>
 
           <section class="app-card rounded-3xl p-5 lg:col-span-2">
             <details id="supabase-details" open>
@@ -619,18 +641,24 @@
                 <i class="fa-solid fa-chevron-down text-xs text-zinc-400"></i>
               </summary>
               <div class="mt-5 grid gap-4 lg:grid-cols-2">
-                <label class="block">
-                  <span class="mb-1.5 block text-xs font-bold">Supabase Project URL</span>
-                  <input id="setting-supabase-url" class="field font-mono text-xs" type="url" spellcheck="false" placeholder="https://xxxx.supabase.co">
-                </label>
-                <label class="block">
-                  <span class="mb-1.5 block text-xs font-bold">Publishable／Anon Key</span>
-                  <input id="setting-supabase-key" class="field font-mono text-xs" type="password" autocomplete="off" spellcheck="false" placeholder="sb_publishable_...">
-                </label>
-                <div class="flex gap-2 lg:col-span-2">
-                  <button id="save-supabase" class="flex-1 rounded-xl bg-zinc-900 px-4 py-3 text-sm font-black text-white dark:bg-white dark:text-zinc-900">儲存並重新連線</button>
-                  <button id="open-supabase-docs" class="rounded-xl border border-zinc-200 px-4 py-3 text-sm font-black dark:border-zinc-700">設定說明</button>
+              <details id="connection-settings" class="order-last min-w-0 border-t border-zinc-200 pt-3 dark:border-zinc-700 lg:col-span-2">
+                <summary class="cursor-pointer py-1 text-sm font-bold">進階連線設定</summary>
+                <p class="my-3 text-xs text-zinc-500 dark:text-zinc-400">一般使用不需更改。切換專案可能無法看到原來的帳本。</p>
+                <div class="grid gap-3 lg:grid-cols-2">
+                    <label class="block">
+                      <span class="mb-1.5 block text-xs font-bold">Supabase Project URL</span>
+                      <input id="setting-supabase-url" class="field font-mono text-xs" type="url" spellcheck="false" placeholder="https://xxxx.supabase.co">
+                    </label>
+                    <label class="block">
+                      <span class="mb-1.5 block text-xs font-bold">Publishable／Anon Key</span>
+                      <input id="setting-supabase-key" class="field font-mono text-xs" type="password" autocomplete="off" spellcheck="false" placeholder="sb_publishable_...">
+                    </label>
+                    <div class="flex gap-2 lg:col-span-2">
+                      <button id="save-supabase" class="flex-1 rounded-xl bg-zinc-900 px-4 py-3 text-sm font-black text-white dark:bg-white dark:text-zinc-900">儲存並重新連線</button>
+                      <button id="open-supabase-docs" class="rounded-xl border border-zinc-200 px-4 py-3 text-sm font-black dark:border-zinc-700">設定說明</button>
+                    </div>
                 </div>
+              </details>
                 <div class="rounded-2xl bg-zinc-50 p-4 dark:bg-zinc-800/70 lg:col-span-2">
                   <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div class="min-w-0">
@@ -702,7 +730,7 @@
   </nav>
 
   <div id="record-modal" class="modal-backdrop fixed inset-0 z-50 hidden items-end justify-center p-0 md:items-center md:p-4" role="dialog" aria-modal="true" aria-labelledby="record-modal-title">
-    <div class="max-h-[94vh] w-full max-w-xl overflow-y-auto rounded-t-[2rem] bg-white p-5 pb-8 shadow-2xl dark:bg-zinc-900 md:rounded-[2rem] md:p-6">
+    <div id="record-panel" class="max-h-[94vh] w-full max-w-xl overflow-y-auto rounded-t-[2rem] bg-white p-5 pb-8 shadow-2xl dark:bg-zinc-900 md:rounded-[2rem] md:p-6">
       <div class="mb-5 flex items-center justify-between">
         <div>
           <p id="record-modal-kicker" class="text-xs font-black" style="color:var(--accent)">新增紀錄</p>
@@ -720,6 +748,11 @@
           <button type="button" class="form-type form-segmented-active rounded-xl py-2.5 text-sm font-black" data-value="expense">支出</button>
           <button type="button" class="form-type rounded-xl py-2.5 text-sm font-black text-zinc-500 dark:text-zinc-400" data-value="income">收入</button>
         </div>
+        <details id="favorites-panel" class="rounded-2xl border border-zinc-200 px-3 dark:border-zinc-700">
+          <summary class="cursor-pointer py-3 text-sm font-bold"><i class="fa-regular fa-star mr-2" style="color:var(--form-accent)"></i>常用記帳 <span id="favorite-count" class="ml-1 text-xs text-zinc-500"></span></summary>
+          <div id="favorite-list" class="flex flex-wrap gap-2"></div>
+          <p class="py-2.5 text-[11px] leading-5 text-zinc-500 dark:text-zinc-400">依帳本及收支類型顯示。從紀錄詳情加入常用，只存這台裝置。套用後請填金額。</p>
+        </details>
         <div class="grid grid-cols-2 gap-3">
           <label class="block min-w-0">
             <span class="mb-1.5 block text-xs font-bold">日期</span>
@@ -751,10 +784,20 @@
             <span class="mb-1.5 block text-xs font-bold">品項名稱</span>
             <input id="record-title" class="field" required maxlength="60" placeholder="例如：晚餐、起粑牧草">
           </label>
-          <label class="block">
-            <span class="mb-1.5 block text-xs font-bold">金額</span>
-            <input id="record-amount" class="field" type="number" inputmode="decimal" min="0.01" step="0.01" required placeholder="0">
-          </label>
+          <div class="min-w-0">
+            <label for="record-amount" class="mb-1.5 block text-xs font-bold">金額</label>
+            <div class="flex items-stretch gap-1.5">
+              <input id="record-amount" class="field" type="text" inputmode="decimal" maxlength="100" autocomplete="off" required placeholder="0" aria-describedby="amount-preview">
+              <button id="calculate" type="button" class="w-11 shrink-0 rounded-xl" style="background:var(--form-accent-soft)" aria-expanded="false" aria-controls="amount-tools" aria-label="開啟計算機"><i class="fa-solid fa-calculator"></i></button>
+            </div>
+            <p id="amount-preview" class="mt-1 text-xs font-bold" aria-live="polite"></p>
+          </div>
+        </div>
+        <div id="amount-tools" class="hidden grid-cols-6 gap-1.5" aria-label="金額計算機">
+          <button type="button" data-op="+">＋</button><button type="button" data-op="-">−</button>
+          <button type="button" data-op="*">×</button><button type="button" data-op="/">÷</button>
+          <button type="button" data-op="back" aria-label="退一格">⌫</button>
+          <button type="button" data-op="=" style="background:var(--form-accent);color:white">＝</button>
         </div>
         <label id="channel-field" class="hidden">
           <span class="mb-1.5 block text-xs font-bold">購買通路／商店</span>
@@ -781,6 +824,10 @@
           <input id="record-settled" type="checkbox" class="h-5 w-5">
         </label>
         <p id="edit-payment-hint" class="hidden rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300" role="status"></p>
+        <div class="flex items-center justify-between gap-2 text-xs">
+          <span id="draft-status" class="min-w-0 leading-5 text-zinc-500 dark:text-zinc-400" role="status"></span>
+          <button id="discard-draft" type="button" class="hidden shrink-0 rounded-xl px-2 py-2 font-bold text-rose-500">捨棄草稿</button>
+        </div>
         <button id="save-record" type="submit" class="w-full rounded-2xl py-3.5 text-sm font-black text-white shadow-lg" style="background:var(--accent);box-shadow:0 10px 24px -12px var(--accent)">儲存紀錄</button>
       </form>
     </div>
@@ -817,7 +864,11 @@
         <i class="fa-solid fa-image"></i><span id="detail-photo-label">查看收據照片</span>
       </button>
 
-      <div class="mt-5 grid grid-cols-3 gap-2">
+      <div class="mt-4 grid grid-cols-2 gap-2">
+        <button id="detail-repeat" type="button" class="rounded-2xl py-3 text-sm font-bold text-white" style="background:var(--accent)"><i class="fa-solid fa-repeat mr-2"></i>再記一筆</button>
+        <button id="detail-favorite" type="button" class="rounded-2xl border border-zinc-200 py-3 text-sm font-bold dark:border-zinc-700">☆ 加入常用</button>
+      </div>
+      <div class="mt-2 grid grid-cols-3 gap-2">
         <button id="detail-settled" class="flex min-h-16 flex-col items-center justify-center gap-1 rounded-2xl bg-amber-50 px-2 py-3 text-xs font-black text-amber-600 dark:bg-amber-950/30 dark:text-amber-400">
           <i id="detail-settled-icon" class="fa-regular fa-square text-base"></i>
           <span id="detail-settled-label">確認已還款</span>
@@ -891,10 +942,10 @@
       <ol class="mt-5 space-y-4 text-sm">
         <li class="flex gap-3"><span class="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-emerald-500 text-xs font-black text-white">1</span><p class="leading-6">建立 Supabase 專案，開啟隨附的 <strong>supabase-setup.sql</strong>，貼到 SQL Editor 執行。</p></li>
         <li class="flex gap-3"><span class="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-emerald-500 text-xs font-black text-white">2</span><p class="leading-6">到 Authentication → Providers 啟用 Google，並依 Supabase 顯示的 Callback URL 設定 Google OAuth。</p></li>
-        <li class="flex gap-3"><span class="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-emerald-500 text-xs font-black text-white">3</span><p class="leading-6">到 Authentication → URL Configuration，把目前 EZPage 網址加入 Redirect URLs。</p></li>
+        <li class="flex gap-3"><span class="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-emerald-500 text-xs font-black text-white">3</span><p class="leading-6">到 Authentication → URL Configuration，把記帳網站網址加入 Redirect URLs。</p></li>
         <li class="flex gap-3"><span class="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-emerald-500 text-xs font-black text-white">4</span><p class="leading-6">把 Project URL 與 Publishable Key 貼回本頁設定，儲存後使用 Google 登入。</p></li>
       </ol>
-      <button id="copy-current-url" class="mt-5 w-full rounded-xl border border-zinc-200 px-4 py-3 text-sm font-black dark:border-zinc-700"><i class="fa-solid fa-link mr-2"></i>複製目前 EZPage 網址</button>
+      <button id="copy-current-url" class="mt-5 w-full rounded-xl border border-zinc-200 px-4 py-3 text-sm font-black dark:border-zinc-700"><i class="fa-solid fa-link mr-2"></i>複製記帳網站網址</button>
     </div>
   </div>
 
@@ -997,7 +1048,7 @@
     const DEFAULT_SUPABASE_URL = "https://vtssfibzytimziimvqjk.supabase.co";
     const DEFAULT_SUPABASE_KEY = "sb_publishable_7tQeQ9zXiTUq5wwvddSSkA_v9ZGuol1";
     const PRODUCTION_URL = "https://g1357952.github.io/whereismoney/";
-    const APP_VERSION = "2026.12.17-family";
+    const APP_VERSION = "2026.12.17-daily";
     const SYNC_PROTOCOL = 3;
     const APP_ICON_DATA_URL = "data:image/png;base64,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";
     const CURRENCY = new Intl.NumberFormat("zh-TW", {
@@ -1015,6 +1066,7 @@
         income: ["起粑基金", "退款", "其他收入"]
       }
     };
+    const PAY_METHODS=["電子支付","信用卡","現金","轉帳","其他"];
     const CATEGORY_STYLE = {
       "活力早餐": ["fa-bread-slice", "#f59e0b"],
       "美味午餐": ["fa-bowl-rice", "#eab308"],
@@ -1055,7 +1107,7 @@
       formBase: null,
       syncAgain: false,
       syncIssues: [],
-      filter: { month: today().slice(0, 7), search: "", category: "all", payer: "all", type: "all", settled: "all" },
+      filter: defaultFilters(),
       formAccount: "living",
       formType: "expense",
       pendingImageFiles: [],
@@ -1818,6 +1870,7 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
       if (!state.supabase.client) {
         showToast("請先填入 Supabase Project URL 與 Key");
         $("supabase-details").open = true;
+        $("connection-settings").open = true;
         return;
       }
       const redirectTo = PRODUCTION_URL;
@@ -2449,6 +2502,7 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
     }
 
     function renderHome() {
+      renderDrafts();
       const asOf = today(), current = asOf.slice(0, 7), isCurrent = state.month === current;
       const period = isCurrent ? "本月" : monthLabel(state.month);
       const livingRecords = postedForMonth("living", state.month, asOf);
@@ -2560,29 +2614,63 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
       $("filter-payer").value = state.filter.payer;
     }
 
-    function filteredRecords() {
-      const search = state.filter.search.trim().toLowerCase();
-      const records = isOutstandingView()
-        ? outstandingRecordsForAccount()
-        : recordsForMonth(state.account, state.filter.month);
-      return records.filter(record => {
-        const matchesCategory = state.filter.category === "all" || record.category === state.filter.category;
-        const matchesPayer = state.filter.payer === "all" || payerLabel(record.payer) === state.filter.payer;
-        const matchesType = state.filter.type === "all" || record.type === state.filter.type;
-        const matchesSettled = state.filter.settled === "all"
-          || (state.filter.settled === "settled" && record.isSettled)
-          || (state.filter.settled === "unsettled" && !record.isSettled && record.type === "expense");
-        const haystack = [record.title, record.category, record.payer, payerLabel(record.payer), record.channel, record.note].join(" ").toLowerCase();
-        return matchesCategory && matchesPayer && matchesType && matchesSettled && (!search || haystack.includes(search));
-      }).sort(sortRecords);
+    function defaultFilters() {
+      return { month:today().slice(0,7), scope:"month", from:"", to:"", min:"", max:"",
+        search:"", category:"all", payer:"all", type:"all", settled:"all",
+        method:"all", photo:"all", sort:"date", posted:"all" };
     }
 
+    // Derive presentation from existing fields; never rewrite the stored flag.
+    function ledgerStatus(r) {
+      if (r.type==="income") return "income";
+      if (!personalExpense(r)) return "shared";
+      return r.isSettled ? "settled" : "unsettled";
+    }
+    const statusLabels = {income:"💰 收入", shared:"👥 無需結清", settled:"✅ 已結清", unsettled:"⏳ 未結清"};
+
+    function invalidFilter(f) {
+      if (!isOutstandingView() && f.scope==="range" && f.from && f.to && f.from>f.to) return "開始日期不能晚於結束日期";
+      if ([f.min,f.max].some(x=>x && !/^\d{1,10}(\.\d{1,2})?$/.test(x))) return "金額請填非負數，最多兩位小數";
+      if (f.min && f.max && Number(f.min)>Number(f.max)) return "最低金額不能高於最高金額";
+      return "";
+    }
+
+    function receiptCount(record) {
+      const saved=(record.images?.length||0)+(record.imagePaths?.length||0);
+      const pending=getImageOutbox().filter(image=>image.kind!=="cleanup" && image.recordId===record.id
+        && !record.imagePaths?.includes(image.storagePath)).length;
+      return saved+pending;
+    }
+
+    function filteredRecords() {
+      const f=state.filter, asOf=today(), pending=isOutstandingView();
+      if (invalidFilter(f)) return [];
+      const search=f.search.trim().toLowerCase();
+      const records=pending ? outstandingRecordsForAccount() : f.scope==="month"
+        ? recordsForMonth(state.account,f.month) : recordsForAccount();
+      return records.filter(r=>{
+        if (!pending && f.scope==="range" && ((f.from && r.date<f.from) || (f.to && r.date>f.to))) return false;
+        if (!pending && ((f.posted==="posted" && r.date>asOf) || (f.posted==="planned" && r.date<=asOf))) return false;
+        if (f.settled!=="all" && (ledgerStatus(r)!==f.settled || (r.date>asOf && f.settled==="settled"))) return false;
+        if ((f.category!=="all" && r.category!==f.category) || (f.payer!=="all" && payerLabel(r.payer)!==f.payer)
+          || (f.type!=="all" && r.type!==f.type) || (f.method!=="all" && r.payMethod!==f.method)) return false;
+        if ((f.min && r.amount<Number(f.min)) || (f.max && r.amount>Number(f.max))) return false;
+        if (f.photo!=="all" && (receiptCount(r)>0)!==(f.photo==="yes")) return false;
+        return !search || [r.title,r.category,r.payer,payerLabel(r.payer),r.channel,r.note,r.payMethod].join(" ").toLowerCase().includes(search);
+      }).sort((a,b)=>(f.sort==="desc"?b.amount-a.amount:f.sort==="asc"?a.amount-b.amount:0)||sortRecords(a,b));
+    }
+
+
     function renderRecordMonthScope() {
-      const allMonths = isOutstandingView();
-      $("filter-month").value = state.filter.month;
-      $("filter-month").disabled = allMonths;
-      $("filter-month").classList.toggle("hidden", allMonths);
-      $("filter-month-scope").classList.toggle("hidden", !allMonths);
+      const allMonths=isOutstandingView(), f=state.filter, range=!allMonths && f.scope==="range";
+      $("filter-month").value=f.month;
+      $("filter-month").disabled=allMonths || f.scope!=="month";
+      $("filter-month").classList.toggle("hidden",$("filter-month").disabled);
+      $("filter-scope").classList.toggle("hidden",allMonths);
+      $("filter-month-scope").classList.toggle("hidden",!allMonths);
+      $("filter-range").classList.toggle("hidden",!range);
+      $("filter-range").classList.toggle("grid",range);
+      $("filter-posted").disabled=allMonths;
       return allMonths;
     }
 
@@ -2694,38 +2782,98 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
       } finally { state.batchBusy=false; renderRecords(); }
     }
 
+    function recordScopeLabel() {
+      const f=state.filter;
+      if (isOutstandingView()) return "全部月份・截至 "+today();
+      if (f.scope==="all") return "全部月份";
+      if (f.scope==="range") return (f.from||"最早")+" 至 "+(f.to||"最新");
+      return monthLabel(f.month);
+    }
+
+    function filteredSummary(rows) {
+      let income=0, expense=0, future=0;
+      const people=new Map(), asOf=today();
+      for (const r of rows) {
+        const cents=Math.round(r.amount*100);
+        if (r.date>asOf) future++;
+        if (r.type==="income") income+=cents;
+        else {
+          expense+=cents;
+          const name=payerLabel(r.payer);
+          people.set(name,(people.get(name)||0)+cents);
+        }
+      }
+      return {income,expense,people,future};
+    }
+
+    function renderFilteredSummary(rows) {
+      const {income,expense,people,future}=filteredSummary(rows);
+      const breakdown=[...people].map(([name,cents])=>
+        `<span class="break-all">${escapeHtml(name)} <strong>${money(cents/100)}</strong></span>`).join("");
+      const f=state.filter;
+      const description=[f.settled!=="all"?statusLabels[f.settled] : f.type==="income"?"收入":f.type==="expense"?"支出":"",
+        f.posted==="posted"&&!isOutstandingView()?"已入帳":f.posted==="planned"?"預計":"",
+        f.category!=="all"?f.category:"", f.payer!=="all"?f.payer:"",f.search.trim()].filter(Boolean).join("・");
+      $("filter-summary").innerHTML=`<div class="app-card rounded-2xl px-4 py-3">
+        <div class="mb-2 flex items-center justify-between gap-2 text-xs font-bold">
+          <span class="min-w-0 break-all">${escapeHtml(description||"明細合計")} · ${rows.length} 筆</span>
+          ${Number($("filter-active-count").textContent)?'<button id="reset-results" type="button" class="shrink-0 py-1 text-zinc-500 underline dark:text-zinc-400">清除條件</button>':""}
+        </div>
+        <div class="grid grid-cols-2 gap-3 text-xs text-zinc-500 dark:text-zinc-400">
+          <div>支出 <strong class="ml-1 break-all text-base text-rose-500">${money(expense/100)}</strong></div>
+          <div>收入 <strong class="ml-1 break-all text-base text-emerald-600 dark:text-emerald-400">${money(income/100)}</strong></div>
+        </div>
+        ${breakdown?`<div class="mt-2 flex flex-wrap gap-x-3 gap-y-1 border-t border-zinc-200 pt-2 text-xs dark:border-zinc-700"><span class="text-zinc-500 dark:text-zinc-400">支出分布</span>${breakdown}</div>`:""}
+        ${future?`<p class="mt-2 text-xs text-amber-700 dark:text-amber-400">合計含 ${future} 筆預計收支，尚未計入首頁結餘。</p>`:""}
+      </div>`;
+    }
+
+    function groupedCards(rows) {
+      if (state.filter.sort!=="date") return rows.map(selectableCard).join("");
+      const days=new Map();
+      for (const row of rows) {
+        if (!days.has(row.date)) days.set(row.date,[]);
+        days.get(row.date).push(row);
+      }
+      return [...days].map(([date,items])=>{
+        const sum=centsSum(items.filter(r=>r.type==="expense"));
+        return `<section class="space-y-2 pb-1">
+          <h3 class="flex flex-wrap items-center justify-between gap-2 px-1 pt-2 text-xs font-bold text-zinc-500 dark:text-zinc-400">
+            <span>${escapeHtml(date)} · ${items.length} 筆</span><span>${date>today()?"預計":""}支出小計 ${money(sum/100)}</span>
+          </h3>${items.map(selectableCard).join("")}</section>`;
+      }).join("");
+    }
+
     function renderRecords() {
       renderFilterCategoryOptions();
       renderFilterPayerOptions();
-      const records = filteredRecords();
-      const allMonths = renderRecordMonthScope();
-      const scopeLabel = allMonths ? `全部月份・截至 ${today()}` : monthLabel(state.filter.month);
-      $("record-count-label").textContent = `${scopeLabel}・${records.length} 筆紀錄`;
-      const activeFilterCount = [
-        !allMonths && state.filter.month !== today().slice(0, 7),
-        state.filter.search.trim(),
-        state.filter.category !== "all",
-        state.filter.payer !== "all",
-        state.filter.type !== "all",
-        state.filter.settled !== "all"
-      ].filter(Boolean).length;
-      $("filter-active-count").textContent = activeFilterCount;
-      $("filter-active-count").classList.toggle("hidden", !activeFilterCount);
+      const f=state.filter;
+      const methods=new Set([...PAY_METHODS,...recordsForAccount().map(r=>r.payMethod),f.method]);
+      $("filter-method").innerHTML='<option value="all">全部付款方式</option>'+[...methods].filter(m=>m&&m!=="all")
+        .map(m=>`<option>${escapeHtml(m)}</option>`).join("");
+      for (const key of ["scope","type","settled","method","photo","sort","posted"]) $("filter-"+key).value=f[key];
+      const records=filteredRecords(), pending=renderRecordMonthScope();
+      $("record-count-label").textContent=recordScopeLabel()+"・"+records.length+" 筆紀錄";
+      const base=defaultFilters();
+      const activeFilterCount=Object.keys(base).filter(key=>{
+        if (key==="month" && (pending || f.scope!=="month")) return false;
+        if (["from","to"].includes(key) || (pending && ["posted","scope"].includes(key))) return false;
+        return String(f[key]).trim()!==base[key];
+      }).length;
+      $("filter-active-count").textContent=activeFilterCount;
+      $("filter-active-count").classList.toggle("hidden",!activeFilterCount);
       renderCenter(records);
-      $("records-list").innerHTML = records.length
-        ? records.map(selectableCard).join("")
-        : emptyState("fa-magnifying-glass", "找不到符合條件的紀錄", allMonths ? "目前查詢全部月份，可調整其他篩選條件" : "可以更換月份或清除篩選");
+      renderFilteredSummary(records);
+      const error=invalidFilter(f);
+      $("records-list").innerHTML=records.length ? groupedCards(records)
+        : emptyState("fa-magnifying-glass",error || "找不到符合條件的紀錄",pending?"目前查詢全部月份，可調整其他篩選條件":"請調整日期、金額或其他篩選條件");
     }
 
     function resetRecordFilters({ collapse = true, rerender = false } = {}) {
       state.batch.clear();
-      state.filter = { month: today().slice(0, 7), search: "", category: "all", payer: "all", type: "all", settled: "all" };
+      state.filter=defaultFilters();
+      for (const [key,value] of Object.entries(state.filter)) $("filter-"+key).value=value;
       renderRecordMonthScope();
-      $("filter-search").value = "";
-      $("filter-category").value = "all";
-      $("filter-payer").value = "all";
-      $("filter-type").value = "all";
-      $("filter-settled").value = "all";
       if (collapse) {
         $("records-filters").classList.add("hidden");
         $("filter-toggle").setAttribute("aria-expanded", "false");
@@ -2739,12 +2887,14 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
       const amountClass = record.type === "expense" ? "text-zinc-900 dark:text-zinc-100" : "text-emerald-600 dark:text-emerald-400";
       const pending = [...getOutbox().filter(op => op.id === record.id), ...getImageOutbox().filter(job => job.recordId === record.id)];
       const pendingLabel = pending.some(item => ["review", "conflict"].includes(item.status)) ? "差異待確認" : pending.some(item => item.status === "error") ? "上傳失敗" : pending.length ? "待上傳" : "";
-      const status = record.date > today()
-        ? '<span class="rounded-full bg-zinc-100 px-2 py-1 text-[10px] font-black dark:bg-zinc-800">預計' + displayField("type", record.type) + '</span>'
-        : record.type === "expense"
-        ? `<span class="rounded-full px-2.5 py-1 text-[10px] font-black ${record.isSettled ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/30 dark:text-emerald-400" : "bg-amber-50 text-amber-600 dark:bg-amber-950/30 dark:text-amber-400"}">${record.isSettled ? "✅ 已結清" : "⏳ 未結清"}</span>`
-        : `<span class="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-black text-emerald-600 dark:bg-emerald-950/30 dark:text-emerald-400">收入</span>`;
-      const imageCount = (record.images?.length || 0) + (record.imagePaths?.length || 0);
+      const kind=ledgerStatus(record);
+      const tone=kind==="unsettled" ? "bg-amber-50 text-amber-600 dark:bg-amber-950/30 dark:text-amber-400"
+        : kind==="shared" ? "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300"
+        : "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/30 dark:text-emerald-400";
+      const status=record.date>today()
+        ? '<span class="rounded-full bg-zinc-100 px-2 py-1 text-[10px] font-black dark:bg-zinc-800">預計'+displayField("type",record.type)+'</span>'
+        : `<span class="rounded-full px-2 py-1 text-[10px] font-black ${tone}">${statusLabels[kind]}</span>`;
+      const imageCount=receiptCount(record);
       const iconMarkup = icon === "emoji-rabbit" ? `<span aria-hidden="true">🐰</span>` : `<i class="fa-solid ${icon}"></i>`;
       return `<button type="button" class="record-preview record-row app-card flex w-full items-center gap-3 rounded-2xl p-3.5 text-left md:p-4" data-id="${escapeHtml(record.id)}" aria-label="查看 ${escapeHtml(record.title)} 詳情">
         <span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-white" style="background:${color}">${iconMarkup}</span>
@@ -2780,6 +2930,32 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
       records.forEach(record => groups[record.category] = (groups[record.category] || 0) + record.amount);
       const [name = "尚無資料", amount = 0] = Object.entries(groups).sort((a, b) => b[1] - a[1])[0] || [];
       return { name, amount, groups };
+    }
+
+    function daysInMonth(month) {
+      const [year,number]=month.split("-").map(Number);
+      return new Date(Date.UTC(year,number,0)).getUTCDate();
+    }
+
+    function elapsedDays(month,asOf=today()) {
+      const current=asOf.slice(0,7);
+      return month===current ? Number(asOf.slice(8)) : month<current ? daysInMonth(month) : 0;
+    }
+
+    function spendingComparison(month,account=null,asOf=today()) {
+      const prev=shiftMonth(month,-1), current=month===asOf.slice(0,7);
+      const days=elapsedDays(month,asOf);
+      const limit=current ? Math.min(days,daysInMonth(prev)) : null;
+      const span=key=>limit ? key+"-01～"+String(limit).padStart(2,"0")+" 日" : monthLabel(key);
+      const expense=key=>centsSum(state.records.filter(r=>(!account || r.account===account)
+        && r.type==="expense" && r.date.startsWith(key) && r.date<=asOf
+        && (!limit || Number(r.date.slice(8))<=limit)))/100;
+      const first=expense(month), previousExpense=expense(prev);
+      const difference=Math.round((first-previousExpense)*100)/100;
+      const change=!previousExpense ? "前期無支出，暫不計算增減比例"
+        : !difference ? "支出持平" : `支出${difference>0?"增加":"減少"} ${money(Math.abs(difference))}（${Math.round(Math.abs(difference)/previousExpense*100)}%）`;
+      const trendText=days ? `${span(month)} 支出 ${money(first)}，${span(prev)} 支出 ${money(previousExpense)}。${change}。` : "此月份尚未開始。";
+      return {previousExpense,difference,trendText};
     }
 
     function renderCharts() {
@@ -2852,9 +3028,11 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
       const totals = summary(postedForMonth(state.account, state.analysisMonth));
       const outstanding = summary(outstandingRecordsForAccount());
       const accountName = state.account === "rabbit" ? "起粑帳" : "生活帳";
+      const days=elapsedDays(state.analysisMonth);
+      $("analysis-compare").textContent=spendingComparison(state.analysisMonth,state.account).trendText;
       $("insight-cards").innerHTML = [
         ["最大分類", category.name, money(category.amount), "fa-crown", "text-amber-500"],
-        ["平均每日支出", money(totals.expense / Math.max(1, new Date(Number(state.analysisMonth.slice(0, 4)), Number(state.analysisMonth.slice(5)), 0).getDate())), "以整月天數計算", "fa-calendar-day", "text-sky-500"],
+        ["平均每日支出", days?money(totals.expense/days):"—", days?(state.analysisMonth===today().slice(0,7)?"截至今天":"整月")+"・"+days+" 天":"月份尚未開始", "fa-calendar-day", "text-sky-500"],
         [`${accountName}全部待結清`, money(outstanding.unsettled), `截至今天・${outstanding.unsettledCount} 筆代墊`, "fa-handshake", "text-orange-500"]
       ].map(item => `<div class="rounded-2xl bg-zinc-50 p-4 dark:bg-zinc-800/70">
         <i class="fa-solid ${item[3]} ${item[4]}"></i>
@@ -3090,7 +3268,7 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
     }
 
     function setRecordFilterMonth(month) {
-      if (!month || isOutstandingView()) return;
+      if (!month || isOutstandingView() || state.filter.scope!=="month") return;
       state.filter.month = month;
       renderRecords();
     }
@@ -3106,8 +3284,247 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
       $("analysis-month").value = state.analysisMonth;
     }
 
-    function openRecordModal(record = null, copy = false) {
-      const normalized = record ? normalizeRecord(record) : null;
+    // Parse decimal amounts as fractions, keeping cent arithmetic exact.
+    function calculateAmount(input) {
+      const raw=String(input).trim().normalize("NFKC").replace(/×/g,"*").replace(/÷/g,"/").replace(/−/g,"-");
+      if (!raw || raw.length>100 || !/^\d{1,10}(?:\.\d{1,2})?(?:\s*[+*/-]\s*\d{1,10}(?:\.\d{1,2})?)*$/.test(raw))
+        throw new Error("請輸入正數或完整算式，每個金額最多兩位小數");
+      const tokens=raw.match(/\d+(?:\.\d+)?|[+*/-]/g);
+      let total=0n, denominator=1n, term=0n, divisor=1n;
+      for (let i=0;i<tokens.length;i+=2) {
+        const [whole,part=""]=tokens[i].split(".");
+        const cents=BigInt(whole)*100n+BigInt(part.padEnd(2,"0"));
+        const op=tokens[i-1] || "+";
+        if (op==="*") { term*=cents; divisor*=100n; }
+        else if (op==="/") {
+          if (!cents) throw new Error("不能除以零");
+          term*=100n; divisor*=cents;
+        } else {
+          total=total*divisor+term*denominator;
+          denominator*=divisor;
+          term=op==="-"?-cents:cents;
+          divisor=1n;
+        }
+      }
+      total=total*divisor+term*denominator;
+      denominator*=divisor;
+      if (total<=0n || total>999999999999n*denominator) throw new Error("金額須大於零且不得超過 9,999,999,999.99");
+      if (total%denominator) throw new Error("結果超過兩位小數，請自行確認入帳金額");
+      return Number(total/denominator)/100;
+    }
+
+    function previewAmount() {
+      const value=$("record-amount").value, preview=$("amount-preview");
+      preview.textContent="";
+      preview.classList.remove("text-rose-500");
+      if (!value) return;
+      if (/\d\s*[+*/×÷−＋－＊／-]\s*$/.test(value)) {
+        preview.textContent="請接著輸入下一個金額";
+        return;
+      }
+      try {
+        const result=calculateAmount(value);
+        if (/[+\-*/×÷−＋－＊／]/.test(value)) preview.textContent="＝ "+money(result);
+        return result;
+      } catch (error) {
+        preview.textContent=error.message;
+        preview.classList.add("text-rose-500");
+      }
+    }
+
+    function useOperator(op) {
+      const field=$("record-amount"), value=field.value;
+      if (op==="=") {
+        const amount=previewAmount();
+        if (amount) field.value=String(amount);
+      } else if (op==="back") field.value=value.slice(0,-1);
+      else if (value && value.length<100) field.value=value.replace(/[+*/-]$/,"")+op;
+      field.focus();
+      previewAmount();
+      rememberForm();
+    }
+
+    function personalKey(kind,context=syncContext()) {
+      if (!context.userId || !context.householdId || !contextCurrent(context)) return "";
+      return "ledger_daily:"+JSON.stringify([context.scope,context.householdId,context.userId,kind]);
+    }
+
+    function readPersonal(kind) {
+      const key=personalKey(kind);
+      if (!key) return [];
+      try {
+        const rows=JSON.parse(localStorage.getItem(key)||"[]");
+        return Array.isArray(rows)?rows:[];
+      } catch { return []; }
+    }
+
+    function writePersonal(kind,rows) {
+      const key=personalKey(kind);
+      if (!key) return false;
+      try {
+        if (rows.length) localStorage.setItem(key,JSON.stringify(rows));
+        else localStorage.removeItem(key);
+        return true;
+      } catch { return false; }
+    }
+
+    function quickFields(record) {
+      const {account,type,title,category,payMethod}=record;
+      return {account,type,title,category,payMethod,
+        channel:account==="rabbit" && type==="expense"?record.channel||"":"",
+        payer:record.payer==="共同分攤"?"共同分攤":state.user};
+    }
+
+    function favoriteKey(r) {
+      return JSON.stringify([r.account,r.type,r.title,r.category,r.payMethod,r.channel,r.payer==="共同分攤"]);
+    }
+
+    function favoriteLabel(r) {
+      const active=readPersonal("favorites").some(item=>favoriteKey(item)===favoriteKey(quickFields(r)));
+      $("detail-favorite").textContent=active?"★ 移除常用":"☆ 加入常用";
+      $("detail-favorite").setAttribute("aria-pressed",String(active));
+    }
+
+    function toggleFavorite(r) {
+      const item=quickFields(r), list=readPersonal("favorites");
+      const next=list.filter(row=>favoriteKey(row)!==favoriteKey(item));
+      const add=next.length===list.length;
+      if (add) next.unshift(item);
+      if (!writePersonal("favorites",next)) return showToast("無法儲存常用項目，請確認登入及裝置空間");
+      favoriteLabel(r);
+      renderFavorites();
+      showToast(add?"已加入本機常用":"已從本機常用移除");
+    }
+
+    function renderFavorites() {
+      $("favorites-panel").classList.toggle("hidden",!!state.formBase);
+      const items=readPersonal("favorites").filter(r=>r.account===state.formAccount && r.type===state.formType);
+      state.favoriteItems=items;
+      $("favorite-count").textContent=items.length?items.length+" 項":"";
+      $("favorite-list").innerHTML=items.map((r,i)=>`<div class="quick-chip flex min-w-0 items-center">
+        <button type="button" class="min-w-0 break-all text-left text-sm font-bold" data-use="${i}">${escapeHtml(r.title)}
+        <span class="block text-[11px] font-normal">${escapeHtml([r.category,r.channel,r.payMethod,quickFields(r).payer].filter(Boolean).join(" · "))}</span></button>
+        <button class="ml-1 h-10 w-9 shrink-0" type="button" data-remove="${i}" aria-label="從常用移除 ${escapeHtml(r.title)}">×</button>
+        </div>`).join("");
+    }
+
+    function fillPaymentMethod(method) {
+      const methods=[...new Set([...PAY_METHODS,method].filter(Boolean))];
+      $("record-pay-method").innerHTML=methods.map(m=>`<option>${escapeHtml(m)}</option>`).join("");
+      $("record-pay-method").value=method || PAY_METHODS[0];
+    }
+
+    // Only unsent form values are stored here, never files, queued operations or ledger objects.
+    function formValues() {
+      const fields={account:state.formAccount,type:state.formType,advance:$("record-settled").checked};
+      for (const name of ["date","title","category","payer","amount","pay-method","channel","note"])
+        fields[name]=String($("record-"+name).value);
+      fields.hasFiles=!!state.pendingImageFiles.length || !!state.missingDraftPhoto;
+      return fields;
+    }
+
+    function editSignature(r) {
+      return JSON.stringify([String(r.revision),recordValues(r)]);
+    }
+
+    function renderDrafts() {
+      const host=$("draft-notice"), drafts=readPersonal("drafts");
+      host.classList.toggle("hidden",!drafts.length);
+      host.innerHTML=drafts.length?`<h3 class="mb-1 text-sm font-bold">尚未送出 · 本機草稿</h3>`+
+        drafts.map(d=>`<div class="flex min-w-0 items-center gap-2 text-xs">
+          <div class="min-w-0 flex-1"><p class="truncate font-bold">${d.fields.account==="rabbit"?"🐰":"🏠"} ${escapeHtml(d.fields.title||"未命名紀錄")}</p>
+            <p class="text-zinc-500 dark:text-zinc-400">${d.editId?"編輯":"新增"} · ${escapeHtml(d.fields.date)}${d.fields.hasFiles?" · 需重選照片":""}</p></div>
+          <button type="button" class="min-h-11 font-bold text-sky-600 dark:text-sky-400" data-resume="${escapeHtml(d.key)}">繼續編輯</button>
+          <button type="button" class="min-h-11 px-1 text-zinc-500 dark:text-zinc-400" data-discard="${escapeHtml(d.key)}">捨棄</button>
+        </div>`).join(""):"";
+    }
+
+    function deleteDraft(key) {
+      const drafts=readPersonal("drafts");
+      if (!drafts.some(d=>d.key===key)) return true;
+      const removed=writePersonal("drafts",drafts.filter(d=>d.key!==key));
+      if (removed) renderDrafts();
+      return removed;
+    }
+
+    function rememberForm() {
+      if (!state.formContext || !contextCurrent(state.formContext) || !state.draftKey || state.savingRecord) return;
+      const fields=formValues();
+      const dirty=JSON.stringify(fields)!==state.initialForm;
+      const base=state.formBase;
+      const draft={key:state.draftKey,fields,editId:base?.id,signature:base?editSignature(base):null};
+      const saved=dirty ? writePersonal("drafts",[draft,...readPersonal("drafts").filter(d=>d.key!==draft.key)]) : deleteDraft(draft.key);
+      $("discard-draft").classList.toggle("hidden",!dirty);
+      $("draft-status").textContent=!saved?"未能暫存草稿，請先確認登入和裝置空間。"
+        : !dirty?"" : fields.hasFiles?"文字已暫存，重開需重選照片。":"已暫存到這台裝置，尚未入帳。";
+      renderDrafts();
+    }
+
+    async function discardDraft(key) {
+      const ctx=syncContext();
+      if (state.savingRecord || !await confirmAction("捨棄這份草稿？","只移除此裝置的草稿，不會更改已儲存的帳目。",{ok:"捨棄草稿"})) return;
+      if (!contextCurrent(ctx) || state.savingRecord) return;
+      if (!deleteDraft(key)) return showToast("無法移除草稿，請稍後再試");
+      if (key===state.draftKey) closeRecordModal();
+    }
+
+    function resumeDraft(key) {
+      const draft=readPersonal("drafts").find(d=>d.key===key);
+      if (!draft) return renderDrafts();
+      const r=draft.editId && state.records.find(row=>row.id===draft.editId);
+      if (draft.editId && (!r || editSignature(r)!==draft.signature || recordBlocked(r.id))) {
+        showToast("原紀錄已變更或待確認，請先核對。草稿仍保留，不會覆寫。"); return;
+      }
+      openRecordModal(r||null,false,draft);
+    }
+
+    function restoreForm(fields) {
+      state.formAccount=fields.account;
+      state.formType=fields.type;
+      for (const name of ["date","title","amount","channel","note"]) $("record-"+name).value=fields[name];
+      fillPaymentMethod(fields["pay-method"]);
+      $("record-settled").checked=fields.advance;
+      updateFormControls(fields);
+      previewAmount();
+      if (fields.hasFiles) $("record-image-summary").textContent="草稿不儲存新照片，請重新選擇。";
+    }
+
+    async function applyFavorite(button) {
+      const form=state.formContext;
+      if (!form || !contextCurrent(form) || state.formBase || state.savingRecord) return;
+      const r=state.favoriteItems[Number(button.dataset.use??button.dataset.remove)];
+      if (!r) return;
+      if (button.dataset.remove!==undefined) {
+        if (readPersonal("favorites").some(x=>favoriteKey(x)===favoriteKey(r))) toggleFavorite(r);
+        return;
+      }
+      if (($("record-title").value || $("record-amount").value || $("record-note").value || $("record-channel").value)
+        && !await confirmAction("套用這個常用項目？","將替換品項、分類、付款資訊及商店，並清空金額。日期、備註和已選照片會保留。",{ok:"套用"})) return;
+      if (form!==state.formContext || !contextCurrent(form)) return;
+      const data=quickFields(r);
+      $("record-title").value=data.title;
+      $("record-channel").value=data.channel;
+      $("record-amount").value="";
+      $("record-settled").checked=true;
+      fillPaymentMethod(data.payMethod);
+      updateFormControls(data);
+      $("favorites-panel").open=false;
+      previewAmount();
+      rememberForm();
+      $("record-amount").focus();
+    }
+
+    function openRecordModal(record=null,copy=false,draft=null) {
+      if (state.savingRecord) return;
+      const normalized=record ? normalizeRecord(copy?{...quickFields(record),amount:record.amount}:record) : null;
+      state.draftKey=draft?.key || makeId();
+      state.missingDraftPhoto=!!draft?.fields.hasFiles;
+      $("draft-status").textContent="";
+      $("discard-draft").classList.add("hidden");
+      $("favorites-panel").open=false;
+      $("amount-tools").classList.add("hidden");
+      $("amount-tools").classList.remove("grid");
+      $("calculate").setAttribute("aria-expanded","false");
       state.formBase = normalized && !copy ? structuredClone(normalized) : null;
       state.formContext = syncContext();
       const locked = personalExpense(state.formBase) && state.formBase.isSettled;
@@ -3119,7 +3536,7 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
       $("record-title").value = normalized?.title || "";
       $("record-amount").value = normalized?.amount || "";
       $("record-date").value = copy ? today() : (normalized?.date || today());
-      $("record-pay-method").value = normalized?.payMethod || "電子支付";
+      fillPaymentMethod(normalized?.payMethod);
       $("record-channel").value = normalized?.channel || "";
       $("record-note").value = normalized?.note || "";
       $("record-settled").checked = !normalized || copy || normalized.type === "income" || normalized.payer === "共同分攤" || !normalized.isSettled;
@@ -3127,16 +3544,30 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
       $("record-images").value = "";
       const existingImages = (normalized?.images?.length || 0) + (normalized?.imagePaths?.length || 0);
       $("record-image-summary").textContent = existingImages ? `已保存 ${existingImages} 張圖片，可再新增` : "尚未選擇圖片";
-      $("record-modal-kicker").textContent = normalized && !copy ? "編輯紀錄" : copy ? "複製紀錄" : "新增紀錄";
+      $("record-modal-kicker").textContent = normalized && !copy ? "編輯紀錄" : copy ? "再記一筆" : "新增紀錄";
       $("record-modal-title").textContent = normalized && !copy ? normalized.title : "記下一筆收支";
+      $("record-modal-title").classList.add("break-all");
       updateFormControls(normalized || { payer: state.user });
+      state.initialForm=copy || draft ? null : JSON.stringify(formValues());
+      if (draft) {
+        restoreForm(draft.fields);
+        $("discard-draft").classList.remove("hidden");
+        $("draft-status").textContent="已接續本機草稿，儲存前請核對日期及付款人。";
+      } else if (copy) rememberForm();
+      previewAmount();
       $("record-modal").classList.remove("hidden");
       $("record-modal").classList.add("flex");
-      setTimeout(() => $("record-title").focus(), 120);
+      $("record-panel").scrollTop=0;
+      if (!draft) setTimeout(()=>{ if (state.formContext) $(copy?"record-amount":"record-title").focus(); },120);
     }
 
     function closeRecordModal() {
       state.formContext = null;
+      state.draftKey=null;
+      state.pendingImageFiles=[];
+      $("record-images").value="";
+      $("favorite-list").innerHTML="";
+      state.favoriteItems=[];
       $("record-modal").classList.add("hidden");
       $("record-modal").classList.remove("flex");
     }
@@ -3164,14 +3595,16 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
       state.records
         .filter(record => record.account === state.formAccount && record.type === state.formType)
         .forEach(record => known.add(record.category));
+      if (existing?.category) known.add(existing.category);
       const categories = [...known];
       $("record-category").innerHTML = categories.map(category => `<option value="${escapeHtml(category)}">${escapeHtml(category)}</option>`).join("");
-      if (selectedCategory && categories.includes(selectedCategory)) $("record-category").value = selectedCategory;
+      $("record-category").value=selectedCategory && categories.includes(selectedCategory)?selectedCategory:categories[0];
       const knownPayers = [state.user, state.partner, "共同分攤"];
       const payers = [...new Set([...knownPayers, state.formBase?.payer, selectedPayer])].filter(Boolean);
       $("record-payer").innerHTML = payers.map(payer => `<option value="${escapeHtml(payer)}">${escapeHtml(payer)}${knownPayers.includes(payer) ? "" : "（原紀錄）"}</option>`).join("");
       $("record-payer").value = selectedPayer;
       updateSettlementField();
+      renderFavorites();
     }
 
     function updateSettlementField() {
@@ -3189,9 +3622,13 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
       const existingId = $("record-id").value;
       const previous = state.formBase;
       const form = state.formContext, files = [...state.pendingImageFiles];
+      let amount;
+      try { amount=calculateAmount($("record-amount").value); }
+      catch (error) { previewAmount(); showToast(error.message); $("record-amount").focus(); return; }
+      const draftKey=state.draftKey;
       const preserveStatus = previous?.type === "expense" && previous.payer !== "共同分攤";
       const raw = { id: existingId || makeId(), account: state.formAccount, type: state.formType,
-        title: $("record-title").value.trim(), amount: Number($("record-amount").value), date: $("record-date").value,
+        title: $("record-title").value.trim(), amount, date: $("record-date").value,
         category: $("record-category").value, payer: $("record-payer").value, payMethod: $("record-pay-method").value,
         channel: state.formAccount === "rabbit" && state.formType === "expense" ? $("record-channel").value.trim() : "",
         note: $("record-note").value.trim(),
@@ -3201,10 +3638,13 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
         createdBy: previous?.createdBy, createdByLabel: previous?.createdByLabel || state.user,
         createdAt: previous?.createdAt || Date.now(), updatedAt: Date.now() };
       state.savingRecord = true;
+      $("record-form").inert=true;
       const submit = $("record-form").querySelector('[type="submit"]');
       submit.disabled = true;
       try {
         validateRecord(raw);
+        if (state.missingDraftPhoto && !files.length &&
+          !await confirmAction("草稿的照片尚未選取","先前選取的照片沒有保存在草稿中。取消後可以重新選取。",{ok:"不附新照片儲存"})) return;
         const record = normalizeRecord(raw);
         const operation = makeOperation(existingId ? "update" : "create", record, previous);
         if (!existingId) {
@@ -3228,11 +3668,12 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
         if (previous && !sameRecord(previous, state.records.find(r => r.id === existingId)))
           throw new Error("另一台已更新紀錄。尚未送出，請核對詳情再修改。");
         await queueOperation(operation, images);
+        const cleared=!draftKey || !contextCurrent(context) || deleteDraft(draftKey);
         if (form === state.formContext) closeRecordModal();
-        showToast("帳目與照片已保存在此裝置，正在等待雲端確認");
+        showToast(!cleared?"已記帳，草稿未能移除，請勿重複送出":"帳目與照片已保存在此裝置，正在等待雲端確認");
         refreshSupabaseNow({ force: true });
       } catch (error) { showToast(error?.name?.includes("Quota") ? storageError(error) : error.message || storageError(error)); }
-      finally { state.savingRecord = false; submit.disabled = false; }
+      finally { state.savingRecord = false; submit.disabled = false; $("record-form").inert=false; }
     }
 
 
@@ -3266,6 +3707,8 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
     function renderRecordDetail(record) {
       state.detailBase = record;
       const blocked = recordBlocked(record.id);
+      favoriteLabel(record);
+      $("detail-repeat").disabled=blocked;
       $("detail-settlement-history").classList.toggle("hidden", record.type !== "expense");
       $("detail-edit").disabled = $("detail-delete").disabled = blocked;
       const isRabbit = record.account === "rabbit";
@@ -3278,11 +3721,8 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
       $("detail-type").textContent = isExpense ? "支出" : "收入";
       $("detail-amount").textContent = `${isExpense ? "−" : "+"}${money(record.amount)}`;
       $("detail-amount").className = `mt-1 text-3xl font-black ${isExpense ? "text-zinc-900 dark:text-white" : "text-emerald-600 dark:text-emerald-400"}`;
-      $("detail-status").textContent = record.date > today() ? "預計收支・尚未計入結餘" : !isExpense
-        ? "收入紀錄"
-        : !canSettle
-          ? "共同分攤・無需結清"
-          : record.isSettled ? "✅ 已結清" : "⏳ 未結清";
+      $("detail-status").textContent = record.date > today() ? "預計收支・尚未計入結餘"
+        : (ledgerStatus(record)==="shared"?"共同分攤・":"")+statusLabels[ledgerStatus(record)];
       $("detail-status").className = `mt-2 text-xs font-black ${!canSettle || record.isSettled ? "text-emerald-500" : "text-amber-500"}`;
       $("detail-content").innerHTML = [
         detailRow("日期", record.date),
@@ -3307,7 +3747,7 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
       $("detail-settled-icon").className = canSettle && record.isSettled
         ? "fa-solid fa-square-check text-base"
         : "fa-regular fa-square text-base";
-      $("detail-settled-label").textContent = !canSettle ? "無需結清" : blocked ? "差異待確認"
+      $("detail-settled-label").textContent = !isExpense ? "收入" : !canSettle ? "無需結清" : blocked ? "差異待確認"
         : waiting ? "等待同步" : record.date > today() ? "預計支出" : record.isSettled ? "撤銷結清" : "確認已還款";
     }
 
@@ -3694,13 +4134,7 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
       const totalExpense = totals.expense || 0;
       const livingShare = totalExpense ? Math.round(livingTotals.expense / totalExpense * 100) : 0;
       const rabbitShare = totalExpense ? 100 - livingShare : 0;
-      const previousKey = shiftMonth(state.month, -1);
-      const previousRecords = state.records.filter(record => record.date.startsWith(previousKey));
-      const previousExpense = summary(previousRecords).expense;
-      const difference = totals.expense - previousExpense;
-      const trendText = previousExpense
-        ? `比 ${monthLabel(previousKey)}${difference === 0 ? "持平" : `${difference > 0 ? "增加" : "減少"} ${money(Math.abs(difference))}（${Math.round(Math.abs(difference) / previousExpense * 100)}%）`}。`
-        : `${monthLabel(previousKey)}沒有支出資料，累積更多月份後就能比較趨勢。`;
+      const {previousExpense,difference,trendText}=spendingComparison(state.month);
       return [
         { icon: "fa-wand-magic-sparkles", color: "text-orange-500", title: "雙帳本本月總覽", text: `承接上月 ${money(totalCarryover)}，本月收入 ${money(totals.income)}、支出 ${money(totals.expense)}，累積可用 ${money(totalAvailable)}。` },
         { icon: "fa-house", color: "text-sky-500", title: "生活帳摘要", text: `承接上月 ${money(livingCarryover)}，本月收入 ${money(livingTotals.income)}、支出 ${money(livingTotals.expense)}，累積可用 ${money(livingAvailable)}。` },
@@ -4343,6 +4777,18 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
       $("header-app-icon").src = APP_ICON_DATA_URL;
     }
 
+    function openAccountRecords(account,metric) {
+      resetRecordFilters();
+      state.filter.month=state.month;
+      if (metric==="unsettled") state.filter.settled="unsettled";
+      if (metric==="income" || metric==="expense") {
+        state.filter.type=metric;
+        state.filter.posted="posted";
+      }
+      switchAccount(account);
+      setView("records");
+    }
+
     function openOutstandingRecords() {
       const totals = outstandingTotalsByAccount();
       const current = state.account;
@@ -4357,10 +4803,8 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
 
     function bindEvents() {
       document.querySelectorAll(".account-tab").forEach(button => button.addEventListener("click", () => switchAccount(button.dataset.account)));
-      document.querySelectorAll(".home-account-card").forEach(button => button.addEventListener("click", () => {
-        switchAccount(button.dataset.account);
-        setRecordFilterMonth(state.month);
-        setView("records");
+      document.querySelectorAll(".home-account-card [data-metric]").forEach(button=>button.addEventListener("click",()=>{
+        openAccountRecords(button.closest(".home-account-card").dataset.account,button.dataset.metric);
       }));
       document.querySelectorAll(".nav-button").forEach(button => button.addEventListener("click", () => setView(button.dataset.view)));
       document.querySelectorAll(".open-add").forEach(button => button.addEventListener("click", () => openRecordModal()));
@@ -4379,19 +4823,56 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
       document.querySelectorAll(".form-account").forEach(button => button.addEventListener("click", () => {
         state.formAccount = button.dataset.value;
         updateFormControls();
+        rememberForm();
       }));
       document.querySelectorAll(".form-type").forEach(button => button.addEventListener("click", () => {
         state.formType = button.dataset.value;
         updateFormControls();
+        rememberForm();
       }));
       $("record-images").addEventListener("change", event => {
         const files = [...event.target.files].filter(file => file.type.startsWith("image/")).slice(0, 5);
         state.pendingImageFiles = files;
+        if (files.length) state.missingDraftPhoto=false;
+        rememberForm();
         $("record-image-summary").textContent = files.length
           ? `已選擇 ${files.length} 張，儲存時會壓縮並上傳`
           : "尚未選擇圖片";
       });
       $("record-form").addEventListener("submit", saveRecordFromForm);
+      for (const type of ["input","change"]) $("record-form").addEventListener(type,event=>{
+        if (event.target.id==="record-images") return;
+        if (event.target.id==="record-amount") previewAmount();
+        rememberForm();
+      });
+      $("calculate").addEventListener("click",()=>{
+        const show=$("amount-tools").classList.contains("hidden");
+        $("amount-tools").classList.toggle("hidden",!show);
+        $("amount-tools").classList.toggle("grid",show);
+        $("calculate").setAttribute("aria-expanded",String(show));
+        if (show) $("record-amount").focus();
+      });
+      $("amount-tools").addEventListener("click",e=>{
+        const op=e.target.closest("[data-op]")?.dataset.op;
+        if (op) useOperator(op);
+      });
+      $("favorite-list").addEventListener("click",e=>{
+        const btn=e.target.closest("button");
+        if (btn) applyFavorite(btn);
+      });
+      $("draft-notice").addEventListener("click",e=>{
+        if (e.target.dataset.resume) resumeDraft(e.target.dataset.resume);
+        if (e.target.dataset.discard) discardDraft(e.target.dataset.discard);
+      });
+      $("discard-draft").addEventListener("click",()=>discardDraft(state.draftKey));
+      addEventListener("storage",event=>{
+        if (event.key===personalKey("drafts")) renderDrafts();
+        if (event.key===personalKey("favorites")) {
+          if (state.formContext) renderFavorites();
+          const r=currentDetailRecord();
+          if (r) favoriteLabel(r);
+        }
+      });
       $("advance-summary").addEventListener("click", event => {
         const btn = event.target.closest("[data-book]");
         if (!btn) return;
@@ -4435,26 +4916,23 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
       $("return-current-month").addEventListener("click", () => setMonth(today().slice(0,7)));
       $("filter-month").addEventListener("change", event => setRecordFilterMonth(event.target.value));
       $("analysis-month").addEventListener("change", event => setAnalysisMonth(event.target.value));
-      $("filter-search").addEventListener("input", event => {
-        state.filter.search = event.target.value;
-        renderRecords();
+      $("filter-summary").addEventListener("click",e=>{
+        if (e.target.id==="reset-results") resetRecordFilters({rerender:true});
       });
-      $("filter-type").addEventListener("change", event => {
-        state.filter.type = event.target.value;
-        renderRecords();
-      });
-      $("filter-category").addEventListener("change", event => {
-        state.filter.category = event.target.value;
-        renderRecords();
-      });
-      $("filter-payer").addEventListener("change", event => {
-        state.filter.payer = event.target.value;
-        renderRecords();
-      });
-      $("filter-settled").addEventListener("change", event => {
-        state.filter.settled = event.target.value;
-        renderRecords();
-      });
+      for (const key of Object.keys(defaultFilters())) {
+        if (key==="month") continue;
+        $("filter-"+key).addEventListener(["search","min","max"].includes(key)?"input":"change",event=>{
+          const f=state.filter;
+          f[key]=event.target.value;
+          if (key==="type" && f.type!=="all" && f.settled!=="all" && ((f.type==="income")!==(f.settled==="income"))) f.settled="all";
+          if (key==="settled" && f.settled!=="all") {
+            if (f.type!=="all") f.type=f.settled==="income"?"income":"expense";
+            if (["unsettled","settled"].includes(f.settled) && f.posted==="planned") f.posted="all";
+          }
+          if (key==="posted" && f.posted==="planned" && f.settled==="settled") f.settled="all";
+          renderRecords();
+        });
+      }
       $("record-payer").addEventListener("change", updateSettlementField);
       $("theme-button").addEventListener("click", toggleTheme);
       $("insight-button").addEventListener("click", openInsights);
@@ -4523,6 +5001,16 @@ status: "pending", actorId: state.supabase.session?.user?.id || state.authUserId
           const record=state.records.find(r=>r.id===preview.dataset.id);
           if (record) openRecordDetails(record);
         }
+      });
+      $("detail-favorite").addEventListener("click",()=>{
+        const row=currentDetailRecord();
+        if (row) toggleFavorite(row);
+      });
+      $("detail-repeat").addEventListener("click",()=>{
+        const row=currentDetailRecord();
+        if (!row || recordBlocked(row.id) || state.savingRecord) return;
+        closeRecordDetails();
+        openRecordModal(row,true);
       });
       $("detail-edit").addEventListener("click", () => {
         const record = currentDetailRecord();
